@@ -48,24 +48,27 @@ Requiere Node.js 20 o superior.
 git clone https://github.com/Web2runlof/workflowLab.git
 cd workflowLab
 npm install
-npm run dev        # servidor de desarrollo en http://localhost:5173
+npm run dev        # servidor de desarrollo en http://localhost:5173/dev.html
 ```
 
 ## Compilación y pruebas
 
 ```bash
 npm test           # 50 pruebas del motor (vitest)
-npm run build      # compila TypeScript y genera dist/
+npm run build      # compila a dist/ y actualiza la versión compilada de la raíz
 npm run preview    # sirve dist/ en http://localhost:4173
 ```
 
 ## Publicación en GitHub Pages
 
-El flujo `.github/workflows/deploy.yml` prueba, compila y publica `dist/` en la rama `gh-pages` en cada push a `main`.
+En cada push a `main`, el flujo `.github/workflows/deploy.yml` prueba y compila la aplicación, y deja la versión compilada en dos lugares:
 
-1. Haga push a `main` (o ejecute el flujo manualmente desde **Actions**).
-2. Verifique en **Settings → Pages → Build and deployment** que la fuente sea **Deploy from a branch → `gh-pages` / (root)**. GitHub suele activarlo solo al crearse la rama.
-3. La aplicación queda en `https://web2runlof.github.io/workflowLab/`.
+- en la **raíz de `main`** (`index.html`, `assets/`, `brand/`, `favicon.svg`, `.nojekyll`);
+- en la rama **`gh-pages`**.
+
+Por eso el sitio funciona con cualquiera de las dos fuentes de **Settings → Pages → Deploy from a branch**: `main / (root)` o `gh-pages / (root)`. La aplicación queda en `https://web2runlof.github.io/workflowLab/`.
+
+Importante: el `index.html` de la raíz es generado; no lo edite. La entrada de desarrollo es `dev.html`, y `npm run build` regenera la raíz con `scripts/publish-root.sh`.
 
 La configuración usa `base: './'` y navegación por hash (`#/editor`), así que funciona en cualquier subcarpeta sin reglas de reescritura.
 

@@ -23,9 +23,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # El build compila a dist/ y copia la versión compilada a la raíz del repo.
       - run: npm run build
-      # Publica dist/ en la rama gh-pages. En Settings → Pages la fuente debe ser
-      # «Deploy from a branch» → gh-pages / (root).
+      # Fuente «main / (root)»: guarda en main la versión compilada si cambió.
+      - name: Actualizar la versión compilada en main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html assets brand favicon.svg .nojekyll
+          if git diff --cached --quiet; then
+            echo "La versión compilada de la raíz ya está al día."
+          else
+            git commit -m "Versión compilada ${GITHUB_SHA::7} [skip ci]"
+            git push
+          fi
+      # Fuente «gh-pages / (root)»: publica dist/ en la rama gh-pages.
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
