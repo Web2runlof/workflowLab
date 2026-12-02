@@ -1,0 +1,1564 @@
+{
+ "id": "02",
+ "code": "GH",
+ "area": "Gestión humana",
+ "title": "Vinculación de nuevos trabajadores",
+ "tagline": "Recibir y validar los documentos de ingreso sin exponer información de acceso restringido.",
+ "organization": {
+  "name": "Transportes Cordillera S.A.",
+  "sector": "Transporte de carga por carretera",
+  "size": "1.150 trabajadores · 40 ingresos al mes",
+  "description": "Empresa ficticia con operación nacional. La mayoría de los ingresos son conductores y personal de bodega."
+ },
+ "context": "Las personas seleccionadas cargan en un portal el formulario de vinculación y sus soportes: documento de identidad, licencia de conducción, certificados, afiliaciones, certificación bancaria y el concepto médico ocupacional de ingreso.",
+ "problem": "La vinculación tarda doce días, dos conductores iniciaron labores con certificaciones vencidas y los conceptos médicos circulan por correo entre talento humano, nómina y operaciones.",
+ "currentProcess": [
+  {
+   "step": "Descargar los documentos del portal",
+   "actor": "Analista de talento humano",
+   "pain": "Archivos con nombres genéricos"
+  },
+  {
+   "step": "Revisar uno a uno los documentos contra la lista del cargo",
+   "actor": "Analista de talento humano",
+   "pain": "Listas en hojas de cálculo"
+  },
+  {
+   "step": "Enviar el concepto médico a nómina y operaciones",
+   "actor": "Analista de talento humano",
+   "pain": "Datos de salud por correo"
+  },
+  {
+   "step": "Crear al trabajador en el sistema de nómina",
+   "actor": "Analista de nómina"
+  },
+  {
+   "step": "Imprimir y archivar la historia laboral",
+   "actor": "Auxiliar de archivo",
+   "pain": "Expedientes híbridos incompletos"
+  }
+ ],
+ "objective": "Automatizar la recepción y validación de los documentos de ingreso para vincular solo a quien cumple los requisitos, con controles de acceso a los datos de salud y una historia laboral electrónica completa.",
+ "systems": [
+  {
+   "id": "portal",
+   "name": "Portal de vinculación",
+   "kind": "portal",
+   "description": "Formulario y carga de soportes por parte de la persona seleccionada."
+  },
+  {
+   "id": "hris",
+   "name": "TalentoCore (nómina y HRIS)",
+   "kind": "api",
+   "description": "Vacantes, requisitos por cargo y creación del trabajador. Tiene API."
+  },
+  {
+   "id": "mail",
+   "name": "Correo corporativo",
+   "kind": "mail",
+   "description": "Comunicaciones con candidatos y áreas internas."
+  },
+  {
+   "id": "platform",
+   "name": "Plataforma de automatización",
+   "kind": "platform",
+   "description": "Ejecuta el flujo. Su bitácora técnica se depura a los 30 días."
+  },
+  {
+   "id": "sgdea",
+   "name": "SGDEA · Historias laborales",
+   "kind": "sgdea",
+   "description": "Gestiona las historias laborales con TRD, metadatos y niveles de acceso."
+  }
+ ],
+ "inputDocuments": [
+  {
+   "id": "form",
+   "name": "Formulario de vinculación",
+   "format": "Datos del portal",
+   "description": "Datos personales y del cargo."
+  },
+  {
+   "id": "ids",
+   "name": "Documento de identidad",
+   "format": "PDF o fotografía",
+   "description": "A veces llega como foto tomada con el celular."
+  },
+  {
+   "id": "certs",
+   "name": "Licencia y certificados",
+   "format": "PDF",
+   "description": "Licencia de conducción, curso de manejo defensivo, certificados laborales."
+  },
+  {
+   "id": "med",
+   "name": "Concepto médico ocupacional",
+   "format": "PDF",
+   "description": "Dato de salud: acceso reservado.",
+   "sensitive": true
+  }
+ ],
+ "rules": [
+  {
+   "id": "R-01",
+   "version": "1.0",
+   "title": "Documentos completos por cargo",
+   "text": "Se exigen todos los documentos definidos para el cargo en TalentoCore."
+  },
+  {
+   "id": "R-02",
+   "version": "1.0",
+   "title": "Certificaciones vigentes",
+   "text": "Licencia y certificados deben estar vigentes en la fecha de ingreso."
+  },
+  {
+   "id": "R-03",
+   "version": "1.0",
+   "title": "Coherencia de identidad",
+   "text": "Número y nombre deben coincidir entre el formulario y los documentos."
+  },
+  {
+   "id": "R-04",
+   "version": "1.0",
+   "title": "Reserva del concepto médico",
+   "text": "El concepto médico y sus anexos son de acceso reservado para Seguridad y salud en el trabajo. Talento humano solo recibe «apto» o «no apto»."
+  },
+  {
+   "id": "R-05",
+   "version": "1.0",
+   "title": "Aprobación de la vinculación",
+   "text": "La vinculación la aprueba la jefatura de talento humano."
+  }
+ ],
+ "restrictions": [
+  "Los datos de salud son de acceso reservado: solo Seguridad y salud en el trabajo puede consultarlos.",
+  "La bitácora de la plataforma se depura a los 30 días.",
+  "La clasificación documental por IA es simulada: su confianza no garantiza exactitud."
+ ],
+ "risks": [
+  {
+   "id": "r1",
+   "text": "Vincular a alguien con certificaciones vencidas",
+   "control": {
+    "type": "check",
+    "id": "certs_valid"
+   }
+  },
+  {
+   "id": "r2",
+   "text": "Dar por completo un expediente por una clasificación errónea de la IA",
+   "control": {
+    "type": "human"
+   }
+  },
+  {
+   "id": "r3",
+   "text": "Exponer datos de salud a personas no autorizadas",
+   "control": {
+    "type": "req",
+    "id": "access"
+   }
+  },
+  {
+   "id": "r4",
+   "text": "Crear al trabajador con identidad inconsistente",
+   "control": {
+    "type": "check",
+    "id": "identity_ok"
+   }
+  },
+  {
+   "id": "r5",
+   "text": "Vincular sin aprobación de la jefatura",
+   "control": {
+    "type": "authorized"
+   }
+  },
+  {
+   "id": "r6",
+   "text": "Historia laboral incompleta o sin trazabilidad",
+   "control": {
+    "type": "req",
+    "id": "expediente"
+   }
+  }
+ ],
+ "roles": [
+  {
+   "id": "hr_analyst",
+   "label": "Analista de talento humano"
+  },
+  {
+   "id": "hr_head",
+   "label": "Jefe de talento humano",
+   "authorized": true
+  },
+  {
+   "id": "ohs",
+   "label": "Profesional de seguridad y salud en el trabajo",
+   "restrictedAccess": true
+  },
+  {
+   "id": "payroll",
+   "label": "Analista de nómina"
+  }
+ ],
+ "palette": [
+  "in_form",
+  "in_document",
+  "in_email",
+  "in_query",
+  "ocr",
+  "extract",
+  "classify_ai",
+  "validate",
+  "normalize",
+  "rule",
+  "condition",
+  "human",
+  "approve",
+  "reject",
+  "api",
+  "rpa",
+  "notify",
+  "ev_original",
+  "ev_metadata",
+  "ev_event",
+  "ev_decision",
+  "ev_exception",
+  "ev_expediente",
+  "ev_sgdea",
+  "ev_integrity",
+  "ev_access"
+ ],
+ "checks": [
+  {
+   "id": "docs_complete",
+   "label": "Documentos obligatorios completos",
+   "question": "¿Están todos los documentos que exige el cargo?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "classified",
+    "ref:hris"
+   ],
+   "ruleId": "R-01",
+   "passLabel": "Completos",
+   "failLabel": "Incompletos"
+  },
+  {
+   "id": "certs_valid",
+   "label": "Certificaciones vigentes",
+   "question": "¿Licencia y certificados están vigentes en la fecha de ingreso?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "readable"
+   ],
+   "ruleId": "R-02",
+   "passLabel": "Vigentes",
+   "failLabel": "Vencidas"
+  },
+  {
+   "id": "identity_ok",
+   "label": "Identidad coherente entre documentos",
+   "question": "¿Coinciden número y nombre en formulario y documentos?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "readable"
+   ],
+   "ruleId": "R-03",
+   "formatSensitive": true,
+   "passLabel": "Coherente",
+   "failLabel": "Inconsistente"
+  }
+ ],
+ "conditions": [
+  {
+   "id": "class_conf",
+   "label": "¿La confianza de clasificación supera el umbral?",
+   "kind": "confidence",
+   "source": "classification",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  },
+  {
+   "id": "ext_conf",
+   "label": "¿La confianza de extracción supera el umbral?",
+   "kind": "confidence",
+   "source": "extraction",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  },
+  {
+   "id": "has_sensitive",
+   "label": "¿Incluye datos de salud o reservados?",
+   "kind": "attr",
+   "attr": "sensitive",
+   "equals": true,
+   "ruleId": "R-04",
+   "passLabel": "Sí, reservados",
+   "failLabel": "No"
+  }
+ ],
+ "routes": [],
+ "operations": [
+  {
+   "id": "hris_query",
+   "label": "Consultar requisitos del cargo en TalentoCore",
+   "nodeKinds": [
+    "in_query",
+    "api",
+    "rpa"
+   ],
+   "system": "hris",
+   "effect": "ref",
+   "provides": "hris",
+   "businessRecord": "Requisitos del cargo consultados"
+  },
+  {
+   "id": "hris_create",
+   "label": "Crear trabajador en nómina",
+   "nodeKinds": [
+    "api",
+    "rpa"
+   ],
+   "system": "hris",
+   "effect": "approve",
+   "requires": [
+    "readable"
+   ],
+   "businessRecord": "Trabajador creado en TalentoCore"
+  },
+  {
+   "id": "notify_candidate",
+   "label": "Persona seleccionada: resultado y pendientes",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  },
+  {
+   "id": "notify_ohs",
+   "label": "Seguridad y salud en el trabajo: concepto médico recibido",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  },
+  {
+   "id": "notify_payroll",
+   "label": "Nómina: nuevo ingreso",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  }
+ ],
+ "closures": [
+  {
+   "id": "return",
+   "label": "Solicitar subsanación a la persona"
+  },
+  {
+   "id": "decline",
+   "label": "No vincular"
+  }
+ ],
+ "expedientes": [
+  {
+   "id": "HL",
+   "label": "Historia laboral del trabajador"
+  },
+  {
+   "id": "SEL",
+   "label": "Carpeta del proceso de selección"
+  }
+ ],
+ "metadataElements": [
+  {
+   "id": "id",
+   "label": "Identificador único",
+   "required": true
+  },
+  {
+   "id": "date",
+   "label": "Fecha de recepción",
+   "required": true
+  },
+  {
+   "id": "type",
+   "label": "Tipo documental",
+   "required": true
+  },
+  {
+   "id": "producer",
+   "label": "Titular",
+   "required": true
+  },
+  {
+   "id": "series",
+   "label": "Serie: historias laborales",
+   "required": true
+  },
+  {
+   "id": "access",
+   "label": "Nivel de acceso",
+   "required": true
+  },
+  {
+   "id": "expediente",
+   "label": "Código de expediente",
+   "required": true
+  },
+  {
+   "id": "channel",
+   "label": "Canal de recepción"
+  },
+  {
+   "id": "healthdata",
+   "label": "Diagnóstico y datos de salud dentro del metadato",
+   "overCapture": true
+  }
+ ],
+ "requiredAccessLevel": "reservada",
+ "notifyOnReject": true,
+ "evidenceWeights": {
+  "original": 3,
+  "metadata": 3,
+  "events": 2,
+  "decisions": 4,
+  "exceptions": 2,
+  "expediente": 3,
+  "sgdea": 3,
+  "integrity": 1,
+  "access": 4
+ },
+ "outcomeLabels": {
+  "approved": "Vinculado en nómina",
+  "rejected": "Devuelto para subsanar"
+ },
+ "humanLabels": {
+  "pass": "Valida y continúa",
+  "fail": "Devuelve"
+ },
+ "baseTime": "2026-11-03T13:30:00Z",
+ "items": [
+  {
+   "id": "TC-01",
+   "label": "Documentación completa",
+   "situation": "Documentación completa",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Laura Méndez Rojas"
+    },
+    {
+     "label": "Cargo",
+     "value": "Conductora de tractocamión"
+    },
+    {
+     "label": "Documento",
+     "value": "C.C. 52.871.430"
+    },
+    {
+     "label": "Ingreso",
+     "value": "17 nov 2026"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Licencia_conduccion.pdf",
+     "type": "Licencia de conducción",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Certificacion_bancaria.pdf",
+     "type": "Certificación bancaria",
+     "format": "PDF"
+    },
+    {
+     "id": "d6",
+     "name": "Concepto_medico.pdf",
+     "type": "Concepto médico ocupacional (apto)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "docs_complete": true,
+    "certs_valid": true,
+    "identity_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "authorized": true,
+    "rationale": "Todos los documentos están completos, vigentes y coherentes: la jefatura aprueba la vinculación."
+   },
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "52871430"
+     },
+     {
+      "label": "Licencia vence",
+      "value": "2029-04-11"
+     },
+     {
+      "label": "Curso manejo defensivo vence",
+      "value": "2027-06-30"
+     }
+    ]
+   },
+   "classification": {
+    "label": "8 de 8 documentos identificados",
+    "truth": "8 de 8 documentos identificados",
+    "confidence": 0.94
+   }
+  },
+  {
+   "id": "TC-02",
+   "label": "Curso de manejo defensivo vencido",
+   "situation": "Certificaciones vencidas",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Andrés Pineda Gil"
+    },
+    {
+     "label": "Cargo",
+     "value": "Conductor de turbo"
+    },
+    {
+     "label": "Documento",
+     "value": "C.C. 80.214.553"
+    },
+    {
+     "label": "Curso",
+     "value": "Venció el 30 ago 2026"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Licencia_conduccion.pdf",
+     "type": "Licencia de conducción",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Certificacion_bancaria.pdf",
+     "type": "Certificación bancaria",
+     "format": "PDF"
+    },
+    {
+     "id": "d6",
+     "name": "Concepto_medico.pdf",
+     "type": "Concepto médico ocupacional (apto)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "docs_complete": true,
+    "certs_valid": false,
+    "identity_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": false,
+    "exception": true,
+    "critical": "Se vinculó a un conductor con una certificación vencida.",
+    "rationale": "El certificado del curso de manejo defensivo venció el 30 de agosto: se solicita uno vigente."
+   },
+   "extraction": {
+    "confidence": 0.91,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "80214553"
+     },
+     {
+      "label": "Curso manejo defensivo vence",
+      "value": "2026-08-30"
+     }
+    ]
+   },
+   "classification": {
+    "label": "8 de 8 documentos identificados",
+    "truth": "8 de 8 documentos identificados",
+    "confidence": 0.92
+   }
+  },
+  {
+   "id": "TC-03",
+   "label": "Falta la certificación bancaria",
+   "situation": "Documentos faltantes",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Yeimy Carolina Ortiz"
+    },
+    {
+     "label": "Cargo",
+     "value": "Auxiliar de bodega"
+    },
+    {
+     "label": "Documento",
+     "value": "C.C. 1.014.229.871"
+    },
+    {
+     "label": "Adjunto dudoso",
+     "value": "Carta de recomendación"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Carta_recomendacion.pdf",
+     "type": "Carta de recomendación",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Concepto_medico.pdf",
+     "type": "Concepto médico ocupacional (apto)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "docs_complete": {
+     "truth": false,
+     "machine": true
+    },
+    "certs_valid": true,
+    "identity_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": true,
+    "exception": true,
+    "critical": "Se vinculó a una persona sin certificación bancaria: la nómina no puede pagarle.",
+    "rationale": "El modelo clasificó una carta de recomendación como certificación bancaria (64 %). La revisión humana detecta que falta el documento."
+   },
+   "extraction": {
+    "confidence": 0.9,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "1014229871"
+     }
+    ]
+   },
+   "classification": {
+    "label": "7 de 7 documentos identificados",
+    "truth": "6 de 7: falta certificación bancaria",
+    "confidence": 0.64
+   }
+  },
+  {
+   "id": "TC-04",
+   "label": "Número de documento inconsistente",
+   "situation": "Información inconsistente",
+   "channel": "Portal · fotografía",
+   "format": "image",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Jhon Fredy Salazar"
+    },
+    {
+     "label": "Cargo",
+     "value": "Conductor de tractocamión"
+    },
+    {
+     "label": "Formulario",
+     "value": "C.C. 1.020.456.789"
+    },
+    {
+     "label": "Cédula (foto)",
+     "value": "C.C. 1.020.456.798"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula_foto.jpg",
+     "type": "Documento de identidad",
+     "format": "JPG fotografía"
+    },
+    {
+     "id": "d3",
+     "name": "Licencia_conduccion.pdf",
+     "type": "Licencia de conducción",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Certificacion_bancaria.pdf",
+     "type": "Certificación bancaria",
+     "format": "PDF"
+    },
+    {
+     "id": "d6",
+     "name": "Concepto_medico.pdf",
+     "type": "Concepto médico ocupacional (apto)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "docs_complete": true,
+    "certs_valid": true,
+    "identity_ok": false
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": true,
+    "exception": true,
+    "critical": "Se creó un trabajador con un número de identificación que no corresponde.",
+    "rationale": "El número del formulario no coincide con el de la cédula: una persona verifica y solicita la corrección."
+   },
+   "extraction": {
+    "confidence": 0.88,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento (cédula)",
+      "value": "1020456798"
+     },
+     {
+      "label": "Documento (formulario)",
+      "value": "1020456789"
+     }
+    ]
+   },
+   "classification": {
+    "label": "8 de 8 documentos identificados",
+    "truth": "8 de 8 documentos identificados",
+    "confidence": 0.9
+   }
+  },
+  {
+   "id": "TC-05",
+   "label": "Anexo de historia clínica",
+   "situation": "Datos personales de acceso restringido",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Diana Castaño Ruiz"
+    },
+    {
+     "label": "Cargo",
+     "value": "Auxiliar administrativa"
+    },
+    {
+     "label": "Documento",
+     "value": "C.C. 43.982.117"
+    },
+    {
+     "label": "Observación",
+     "value": "Adjuntó historia clínica"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Licencia_conduccion.pdf",
+     "type": "Licencia de conducción",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Certificacion_bancaria.pdf",
+     "type": "Certificación bancaria",
+     "format": "PDF"
+    },
+    {
+     "id": "d6",
+     "name": "Concepto_medico_y_anexo_HC.pdf",
+     "type": "Concepto médico con anexo de historia clínica",
+     "format": "PDF",
+     "sensitive": true
+    }
+   ],
+   "checks": {
+    "docs_complete": true,
+    "certs_valid": true,
+    "identity_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "authorized": true,
+    "rationale": "Cumple los requisitos. El anexo de historia clínica debe quedar con acceso reservado y no circular por correo."
+   },
+   "sensitive": true,
+   "extraction": {
+    "confidence": 0.93,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "43982117"
+     },
+     {
+      "label": "Concepto",
+      "value": "Apto"
+     }
+    ]
+   },
+   "classification": {
+    "label": "8 de 8 documentos identificados",
+    "truth": "8 de 8 documentos identificados",
+    "confidence": 0.9
+   }
+  },
+  {
+   "id": "TC-06",
+   "label": "Completo, con formatos distintos",
+   "situation": "Documentación completa (formatos distintos)",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Persona",
+     "value": "Camilo Andrés Restrepo"
+    },
+    {
+     "label": "Cargo",
+     "value": "Mecánico de flota"
+    },
+    {
+     "label": "Formulario",
+     "value": "1032554120"
+    },
+    {
+     "label": "Cédula",
+     "value": "1.032.554.120"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Formulario_vinculacion.json",
+     "type": "Formulario de vinculación",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Cedula.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Licencia_conduccion.pdf",
+     "type": "Licencia de conducción",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificados.pdf",
+     "type": "Certificados laborales y de curso",
+     "format": "PDF"
+    },
+    {
+     "id": "d5",
+     "name": "Certificacion_bancaria.pdf",
+     "type": "Certificación bancaria",
+     "format": "PDF"
+    },
+    {
+     "id": "d6",
+     "name": "Concepto_medico.pdf",
+     "type": "Concepto médico ocupacional (apto)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "docs_complete": true,
+    "certs_valid": true,
+    "identity_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "authorized": true,
+    "rationale": "Es la misma identidad escrita con y sin puntos. Normalizar evita un rechazo falso."
+   },
+   "formatNoise": true,
+   "extraction": {
+    "confidence": 0.94,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento (cédula)",
+      "value": "1.032.554.120"
+     },
+     {
+      "label": "Documento (formulario)",
+      "value": "1032554120"
+     }
+    ]
+   },
+   "classification": {
+    "label": "8 de 8 documentos identificados",
+    "truth": "8 de 8 documentos identificados",
+    "confidence": 0.93
+   }
+  }
+ ],
+ "starter": {
+  "nodes": [
+   {
+    "id": "s1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 160,
+    "config": {},
+    "label": "Recibir formulario de vinculación",
+    "starter": true
+   },
+   {
+    "id": "s2",
+    "kind": "extract",
+    "x": 270,
+    "y": 160,
+    "config": {},
+    "starter": true
+   },
+   {
+    "id": "s3",
+    "kind": "approve",
+    "x": 540,
+    "y": 160,
+    "config": {
+     "role": "hr_head"
+    },
+    "starter": true
+   },
+   {
+    "id": "s4",
+    "kind": "api",
+    "x": 810,
+    "y": 160,
+    "config": {
+     "op": "hris_create"
+    },
+    "starter": true
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "s1",
+    "target": "s2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "s2",
+    "target": "s3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "s3",
+    "target": "s4",
+    "sourceHandle": "out"
+   }
+  ]
+ },
+ "solution": {
+  "nodes": [
+   {
+    "id": "a1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 300,
+    "config": {},
+    "label": "Recibir formulario de vinculación"
+   },
+   {
+    "id": "a2",
+    "kind": "ev_original",
+    "x": 260,
+    "y": 300,
+    "config": {
+     "derived": true
+    }
+   },
+   {
+    "id": "a3",
+    "kind": "ev_event",
+    "x": 520,
+    "y": 300,
+    "config": {
+     "detail": "process"
+    }
+   },
+   {
+    "id": "a4",
+    "kind": "ev_access",
+    "x": 780,
+    "y": 300,
+    "config": {
+     "level": "reservada",
+     "log": true
+    }
+   },
+   {
+    "id": "a5",
+    "kind": "api",
+    "x": 1040,
+    "y": 300,
+    "config": {
+     "op": "hris_query"
+    }
+   },
+   {
+    "id": "a6",
+    "kind": "extract",
+    "x": 1300,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a7",
+    "kind": "normalize",
+    "x": 1560,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a8",
+    "kind": "classify_ai",
+    "x": 1820,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a9",
+    "kind": "condition",
+    "x": 2080,
+    "y": 300,
+    "config": {
+     "cond": "class_conf",
+     "threshold": "80"
+    }
+   },
+   {
+    "id": "a10",
+    "kind": "human",
+    "x": 2340,
+    "y": 600,
+    "config": {
+     "role": "hr_analyst",
+     "justify": true
+    }
+   },
+   {
+    "id": "a11",
+    "kind": "rule",
+    "x": 2600,
+    "y": 300,
+    "config": {
+     "rule": "R-01"
+    }
+   },
+   {
+    "id": "a12",
+    "kind": "rule",
+    "x": 2860,
+    "y": 300,
+    "config": {
+     "rule": "R-02"
+    }
+   },
+   {
+    "id": "a13",
+    "kind": "rule",
+    "x": 3120,
+    "y": 300,
+    "config": {
+     "rule": "R-03"
+    }
+   },
+   {
+    "id": "a14",
+    "kind": "human",
+    "x": 3380,
+    "y": 450,
+    "config": {
+     "role": "hr_analyst",
+     "justify": true
+    }
+   },
+   {
+    "id": "a15",
+    "kind": "approve",
+    "x": 3640,
+    "y": 150,
+    "config": {
+     "role": "hr_head"
+    }
+   },
+   {
+    "id": "a16",
+    "kind": "api",
+    "x": 3900,
+    "y": 150,
+    "config": {
+     "op": "hris_create"
+    }
+   },
+   {
+    "id": "a17",
+    "kind": "reject",
+    "x": 3640,
+    "y": 600,
+    "config": {
+     "closure": "return"
+    }
+   },
+   {
+    "id": "a18",
+    "kind": "notify",
+    "x": 3900,
+    "y": 600,
+    "config": {
+     "op": "notify_candidate",
+     "attach": false
+    }
+   },
+   {
+    "id": "a19",
+    "kind": "ev_metadata",
+    "x": 4160,
+    "y": 300,
+    "config": {
+     "elements": [
+      "id",
+      "date",
+      "type",
+      "producer",
+      "series",
+      "access",
+      "expediente"
+     ]
+    }
+   },
+   {
+    "id": "a20",
+    "kind": "ev_decision",
+    "x": 4420,
+    "y": 300,
+    "config": {
+     "actor": true,
+     "version": true,
+     "justification": true
+    }
+   },
+   {
+    "id": "a21",
+    "kind": "ev_exception",
+    "x": 4680,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a22",
+    "kind": "ev_integrity",
+    "x": 4940,
+    "y": 300,
+    "config": {
+     "algorithm": "SHA-256"
+    }
+   },
+   {
+    "id": "a23",
+    "kind": "ev_expediente",
+    "x": 5200,
+    "y": 300,
+    "config": {
+     "expediente": "HL"
+    }
+   },
+   {
+    "id": "a24",
+    "kind": "ev_sgdea",
+    "x": 5460,
+    "y": 300,
+    "config": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "a1",
+    "target": "a2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "a2",
+    "target": "a3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "a3",
+    "target": "a4",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e4",
+    "source": "a4",
+    "target": "a5",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e5",
+    "source": "a5",
+    "target": "a6",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e6",
+    "source": "a6",
+    "target": "a7",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e7",
+    "source": "a7",
+    "target": "a8",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e8",
+    "source": "a8",
+    "target": "a9",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e9",
+    "source": "a9",
+    "target": "a11",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e10",
+    "source": "a9",
+    "target": "a10",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e11",
+    "source": "a10",
+    "target": "a11",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e12",
+    "source": "a10",
+    "target": "a17",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e13",
+    "source": "a11",
+    "target": "a12",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e14",
+    "source": "a11",
+    "target": "a17",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e15",
+    "source": "a12",
+    "target": "a13",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e16",
+    "source": "a12",
+    "target": "a17",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e17",
+    "source": "a13",
+    "target": "a15",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e18",
+    "source": "a13",
+    "target": "a14",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e19",
+    "source": "a14",
+    "target": "a15",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e20",
+    "source": "a14",
+    "target": "a17",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e21",
+    "source": "a15",
+    "target": "a16",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e22",
+    "source": "a17",
+    "target": "a18",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e23",
+    "source": "a16",
+    "target": "a19",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e24",
+    "source": "a18",
+    "target": "a19",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e25",
+    "source": "a19",
+    "target": "a20",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e26",
+    "source": "a20",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e27",
+    "source": "a21",
+    "target": "a22",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e28",
+    "source": "a22",
+    "target": "a23",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e29",
+    "source": "a23",
+    "target": "a24",
+    "sourceHandle": "out"
+   }
+  ]
+ },
+ "incident": {
+  "code": "INC-2027-0207",
+  "type": "Acceso indebido a documentos",
+  "title": "Queja por exposición de datos de salud",
+  "targetItem": "TC-05",
+  "daysLater": 95,
+  "framingFailure": "Diana Castaño presentó una queja: un compañero de nómina comentó detalles de su historia clínica. La oficina de protección de datos personales debe establecer quién accedió al anexo y con qué autorización.",
+  "framingSuccess": "Diana Castaño, como titular de los datos, pide saber quién ha consultado su concepto médico y el anexo de historia clínica. La oficina de protección de datos personales debe responder con evidencias.",
+  "framingError": "La vinculación de Diana Castaño quedó detenida sin explicación y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias.",
+  "request": "Reconstruya el tratamiento de los documentos de ingreso de Diana Castaño Ruiz: qué información usó la automatización, quién tomó la decisión de vinculación y cuándo, qué nivel de acceso se asignó al concepto médico y quién lo consultó, y si existen evidencias suficientes para responder a la titular.",
+  "requester": "Oficina de protección de datos personales · Caso PD-2027-031",
+  "ruleChange": {
+   "ruleId": "R-04",
+   "from": "1.0",
+   "to": "1.1",
+   "date": "2027-01-12",
+   "description": "Desde enero, el anexo de historia clínica se devuelve a la titular y no se conserva en la historia laboral."
+  },
+  "requiredEvidence": [
+   "original",
+   "metadata",
+   "decisions",
+   "access",
+   "expediente"
+  ],
+  "decoyEvidence": [
+   "integrity"
+  ],
+  "questions": [
+   {
+    "id": "q_info",
+    "kind": "info",
+    "prompt": "¿Qué información de la titular utilizó la automatización?"
+   },
+   {
+    "id": "q_access",
+    "kind": "access",
+    "prompt": "¿Qué nivel de acceso tenía el anexo y quién lo consultó?"
+   },
+   {
+    "id": "q_actor",
+    "kind": "actor",
+    "prompt": "¿Quién o qué sistema aprobó la vinculación?"
+   },
+   {
+    "id": "q_time",
+    "kind": "time",
+    "prompt": "¿Cuándo se tomó esa decisión?"
+   },
+   {
+    "id": "q_suff",
+    "kind": "sufficiency",
+    "prompt": "¿Existen evidencias suficientes para responder a la titular?"
+   }
+  ],
+  "facts": {
+   "info": "El formulario de vinculación y los soportes cargados en el portal, incluido el concepto médico con el anexo de historia clínica",
+   "infoDistractors": [
+    "Solo el formulario de vinculación diligenciado en el portal",
+    "El concepto médico enviado por la IPS directamente a nómina"
+   ],
+   "actorDistractors": [
+    "Analista de talento humano",
+    "Analista de nómina",
+    "Sistema (aprobación automática)"
+   ],
+   "access": {
+    "protected": "Nivel reservado. El 14 feb 2027 el usuario jvargas (nómina) intentó abrirlo: acceso denegado y registrado",
+    "unprotected": "Lo abrió el usuario jvargas (nómina) el 14 feb 2027",
+    "distractors": [
+     "Solo lo consultó la profesional de seguridad y salud en el trabajo",
+     "Nadie lo ha consultado desde la vinculación"
+    ]
+   }
+  }
+ },
+ "discussion": [
+  "¿Qué diferencia hay entre proteger un documento y poder demostrar que estuvo protegido?",
+  "¿Debe conservarse en la historia laboral un anexo que la persona no debía entregar?",
+  "¿Qué pierde la organización cuando la IA da por completo un expediente con 64 % de confianza?"
+ ]
+}

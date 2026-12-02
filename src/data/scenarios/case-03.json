@@ -1,0 +1,1538 @@
+{
+ "id": "03",
+ "code": "ACA",
+ "area": "Gestión académica",
+ "title": "Validación de requisitos de matrícula",
+ "tagline": "Matricular solo a quien cumple los requisitos, aun cuando el sistema académico falla.",
+ "organization": {
+  "name": "Corporación Universitaria del Altiplano",
+  "sector": "Educación superior",
+  "size": "9.800 estudiantes · 4 facultades",
+  "description": "Institución ficticia. Registro y control académico procesa la matrícula en una ventana de diez días por semestre."
+ },
+ "context": "Cada estudiante diligencia la solicitud de matrícula en el portal y carga sus documentos. El pago se hace por la pasarela (PSE o tarjeta) y la matrícula queda registrada en Campus SIS, que suele saturarse en los picos.",
+ "problem": "En el último periodo se matricularon estudiantes con pagos rechazados, otros quedaron sin matrícula por fallas de Campus SIS sin que nadie se enterara, y las reclamaciones no se pudieron responder con soportes.",
+ "currentProcess": [
+  {
+   "step": "Revisar la solicitud y los documentos cargados",
+   "actor": "Analista de registro académico",
+   "pain": "Picos de 900 solicitudes por día"
+  },
+  {
+   "step": "Verificar el pago con el comprobante que carga el estudiante",
+   "actor": "Analista de registro académico",
+   "pain": "Comprobantes editados o pendientes"
+  },
+  {
+   "step": "Revisar prerrequisitos y estado académico",
+   "actor": "Dirección de programa"
+  },
+  {
+   "step": "Registrar la matrícula en Campus SIS",
+   "actor": "Analista de registro académico",
+   "pain": "Caídas del sistema en horas pico"
+  },
+  {
+   "step": "Responder correos de estudiantes",
+   "actor": "Mesa de ayuda",
+   "pain": "Sin trazabilidad de lo ocurrido"
+  }
+ ],
+ "objective": "Automatizar la validación de requisitos y el registro de matrícula, con confirmación del pago en la fuente, gestión de las fallas de integración y evidencias que permitan responder cualquier reclamación.",
+ "systems": [
+  {
+   "id": "portal",
+   "name": "Portal de matrícula",
+   "kind": "portal",
+   "description": "Solicitud y carga de documentos por el estudiante."
+  },
+  {
+   "id": "pay",
+   "name": "Pasarela de pagos",
+   "kind": "api",
+   "description": "Confirma el estado real del pago. Tiene API."
+  },
+  {
+   "id": "sis",
+   "name": "Campus SIS",
+   "kind": "sis",
+   "description": "Historia académica, prerrequisitos y registro de matrícula. Se satura en picos."
+  },
+  {
+   "id": "mail",
+   "name": "Correo institucional",
+   "kind": "mail",
+   "description": "Comunicaciones con estudiantes."
+  },
+  {
+   "id": "platform",
+   "name": "Plataforma de automatización",
+   "kind": "platform",
+   "description": "Ejecuta el flujo. Su bitácora técnica se depura a los 30 días."
+  },
+  {
+   "id": "sgdea",
+   "name": "SGDEA · Historias académicas",
+   "kind": "sgdea",
+   "description": "Gestiona historias académicas con TRD, metadatos y preservación."
+  }
+ ],
+ "inputDocuments": [
+  {
+   "id": "req",
+   "name": "Solicitud de matrícula",
+   "format": "Datos del portal",
+   "description": "Asignaturas inscritas y datos del estudiante."
+  },
+  {
+   "id": "rcpt",
+   "name": "Comprobante de pago",
+   "format": "Imagen o PDF",
+   "description": "Lo carga el estudiante; no confirma el pago por sí mismo."
+  },
+  {
+   "id": "docs",
+   "name": "Documentos obligatorios",
+   "format": "PDF o escaneo",
+   "description": "Documento de identidad, afiliación a salud y, para nuevos, acta de grado de bachiller."
+  }
+ ],
+ "rules": [
+  {
+   "id": "R-01",
+   "version": "1.0",
+   "title": "Pago confirmado en la fuente",
+   "text": "El pago se confirma con la pasarela. El comprobante que carga el estudiante no es suficiente."
+  },
+  {
+   "id": "R-02",
+   "version": "1.0",
+   "title": "Documentos obligatorios",
+   "text": "Identidad vigente y afiliación a salud; para estudiantes nuevos, acta o diploma de bachiller."
+  },
+  {
+   "id": "R-03",
+   "version": "1.0",
+   "title": "Coherencia académica",
+   "text": "La inscripción respeta prerrequisitos y el estado académico vigente en Campus SIS."
+  },
+  {
+   "id": "R-04",
+   "version": "1.0",
+   "title": "Registro oficial",
+   "text": "La matrícula solo existe cuando queda registrada en Campus SIS."
+  }
+ ],
+ "restrictions": [
+  "Campus SIS puede no responder en horas pico: la matrícula no puede perderse en silencio.",
+  "La bitácora de la plataforma se depura a los 30 días.",
+  "La lectura de documentos por OCR o IDP es simulada."
+ ],
+ "risks": [
+  {
+   "id": "r1",
+   "text": "Matricular con un pago no confirmado",
+   "control": {
+    "type": "check",
+    "id": "pay_confirmed"
+   }
+  },
+  {
+   "id": "r2",
+   "text": "Matricular con una inscripción incoherente",
+   "control": {
+    "type": "check",
+    "id": "academic_ok"
+   }
+  },
+  {
+   "id": "r3",
+   "text": "Perder una matrícula por una falla de Campus SIS",
+   "control": {
+    "type": "exceptions"
+   }
+  },
+  {
+   "id": "r4",
+   "text": "No poder reconstruir qué pasó con una solicitud",
+   "control": {
+    "type": "req",
+    "id": "events"
+   }
+  },
+  {
+   "id": "r5",
+   "text": "Errores de clasificación de documentos sin revisión",
+   "control": {
+    "type": "human"
+   }
+  }
+ ],
+ "roles": [
+  {
+   "id": "registry",
+   "label": "Analista de registro académico"
+  },
+  {
+   "id": "director",
+   "label": "Director de programa",
+   "authorized": true
+  },
+  {
+   "id": "coord",
+   "label": "Coordinación de registro académico",
+   "authorized": true
+  }
+ ],
+ "palette": [
+  "in_form",
+  "in_document",
+  "in_query",
+  "ocr",
+  "extract",
+  "classify_ai",
+  "validate",
+  "normalize",
+  "rule",
+  "condition",
+  "human",
+  "approve",
+  "reject",
+  "api",
+  "rpa",
+  "sis",
+  "notify",
+  "ev_original",
+  "ev_metadata",
+  "ev_event",
+  "ev_decision",
+  "ev_exception",
+  "ev_expediente",
+  "ev_sgdea",
+  "ev_integrity"
+ ],
+ "checks": [
+  {
+   "id": "pay_receipt",
+   "label": "Comprobante de pago cargado",
+   "question": "¿El comprobante que cargó el estudiante dice «aprobado»?",
+   "hosts": [
+    "validate"
+   ],
+   "requires": [
+    "readable"
+   ],
+   "passLabel": "Comprobante válido",
+   "failLabel": "Comprobante inválido"
+  },
+  {
+   "id": "pay_confirmed",
+   "label": "Pago confirmado por la pasarela",
+   "question": "¿La pasarela confirma el pago?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "ref:payments"
+   ],
+   "ruleId": "R-01",
+   "passLabel": "Pago confirmado",
+   "failLabel": "No confirmado"
+  },
+  {
+   "id": "docs_complete",
+   "label": "Documentos obligatorios completos",
+   "question": "¿Están los documentos que exige R-02?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "classified"
+   ],
+   "ruleId": "R-02",
+   "passLabel": "Completos",
+   "failLabel": "Pendientes"
+  },
+  {
+   "id": "academic_ok",
+   "label": "Inscripción coherente con la historia académica",
+   "question": "¿Cumple prerrequisitos y estado académico?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "ref:sis"
+   ],
+   "ruleId": "R-03",
+   "passLabel": "Coherente",
+   "failLabel": "Inconsistente"
+  }
+ ],
+ "conditions": [
+  {
+   "id": "class_conf",
+   "label": "¿La confianza de clasificación supera el umbral?",
+   "kind": "confidence",
+   "source": "classification",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  },
+  {
+   "id": "ext_conf",
+   "label": "¿La confianza de extracción supera el umbral?",
+   "kind": "confidence",
+   "source": "extraction",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  },
+  {
+   "id": "is_new",
+   "label": "¿Es estudiante nuevo?",
+   "kind": "attr",
+   "attr": "new",
+   "equals": true,
+   "passLabel": "Nuevo",
+   "failLabel": "Antiguo"
+  }
+ ],
+ "routes": [],
+ "operations": [
+  {
+   "id": "pay_query",
+   "label": "Consultar estado del pago en la pasarela",
+   "nodeKinds": [
+    "in_query",
+    "api"
+   ],
+   "system": "pay",
+   "effect": "ref",
+   "provides": "payments",
+   "businessRecord": "Estado de la transacción consultado"
+  },
+  {
+   "id": "sis_query",
+   "label": "Consultar historia académica",
+   "nodeKinds": [
+    "in_query",
+    "sis",
+    "api",
+    "rpa"
+   ],
+   "system": "sis",
+   "effect": "ref",
+   "provides": "sis",
+   "businessRecord": "Historia académica consultada"
+  },
+  {
+   "id": "sis_enroll",
+   "label": "Registrar matrícula",
+   "nodeKinds": [
+    "sis",
+    "api",
+    "rpa"
+   ],
+   "system": "sis",
+   "effect": "approve",
+   "businessRecord": "Matrícula registrada en Campus SIS"
+  },
+  {
+   "id": "sis_retry",
+   "label": "Registrar matrícula en cola diferida (reintento)",
+   "nodeKinds": [
+    "sis",
+    "api"
+   ],
+   "system": "sis",
+   "effect": "approve",
+   "businessRecord": "Matrícula registrada en Campus SIS (reintento)"
+  },
+  {
+   "id": "notify_student",
+   "label": "Estudiante: resultado y requisitos pendientes",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  },
+  {
+   "id": "notify_registry",
+   "label": "Registro académico: caso para gestión manual",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  }
+ ],
+ "closures": [
+  {
+   "id": "return",
+   "label": "Devolver con requisitos pendientes"
+  },
+  {
+   "id": "hold",
+   "label": "Suspender hasta confirmar el pago"
+  }
+ ],
+ "expedientes": [
+  {
+   "id": "HA",
+   "label": "Historia académica del estudiante"
+  },
+  {
+   "id": "MAT",
+   "label": "Carpeta del periodo de matrícula"
+  }
+ ],
+ "metadataElements": [
+  {
+   "id": "id",
+   "label": "Identificador único",
+   "required": true
+  },
+  {
+   "id": "date",
+   "label": "Fecha y hora de la solicitud",
+   "required": true
+  },
+  {
+   "id": "type",
+   "label": "Tipo documental",
+   "required": true
+  },
+  {
+   "id": "producer",
+   "label": "Estudiante",
+   "required": true
+  },
+  {
+   "id": "series",
+   "label": "Serie: historias académicas",
+   "required": true
+  },
+  {
+   "id": "expediente",
+   "label": "Código de expediente",
+   "required": true
+  },
+  {
+   "id": "channel",
+   "label": "Canal de recepción"
+  },
+  {
+   "id": "format",
+   "label": "Formato"
+  },
+  {
+   "id": "family",
+   "label": "Datos de salud y del acudiente dentro del metadato",
+   "overCapture": true
+  }
+ ],
+ "notifyOnReject": true,
+ "evidenceWeights": {
+  "original": 3,
+  "metadata": 3,
+  "events": 4,
+  "decisions": 5,
+  "exceptions": 3,
+  "expediente": 3,
+  "sgdea": 3,
+  "integrity": 1,
+  "access": 0
+ },
+ "outcomeLabels": {
+  "approved": "Matrícula registrada",
+  "rejected": "Devuelta o suspendida"
+ },
+ "humanLabels": {
+  "pass": "Valida y continúa",
+  "fail": "Devuelve"
+ },
+ "baseTime": "2026-11-03T12:00:00Z",
+ "items": [
+  {
+   "id": "TC-01",
+   "label": "Requisitos completos",
+   "situation": "Requisitos completos",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Valentina Herrera Pardo"
+    },
+    {
+     "label": "Programa",
+     "value": "Ingeniería Ambiental · 5.º semestre"
+    },
+    {
+     "label": "Pago",
+     "value": "PSE-88102 · aprobado"
+    },
+    {
+     "label": "Créditos",
+     "value": "17"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Comprobante_PSE.pdf",
+     "type": "Comprobante de pago",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": true,
+    "docs_complete": true,
+    "academic_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "rationale": "Pago confirmado, documentos completos e inscripción coherente: se registra la matrícula."
+   },
+   "extraction": {
+    "confidence": 0.94,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "Leído"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Documentos completos",
+    "truth": "Documentos completos",
+    "confidence": 0.93
+   },
+   "attrs": {
+    "new": false
+   }
+  },
+  {
+   "id": "TC-02",
+   "label": "Comprobante «aprobado», pago rechazado",
+   "situation": "Pago no confirmado",
+   "channel": "Portal · captura de pantalla",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Sebastián Mora Quintero"
+    },
+    {
+     "label": "Programa",
+     "value": "Administración de Empresas · 3.er semestre"
+    },
+    {
+     "label": "Comprobante",
+     "value": "«Transacción exitosa»"
+    },
+    {
+     "label": "Pasarela",
+     "value": "PSE-88177 · rechazada por el banco"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Captura_pago.png",
+     "type": "Comprobante de pago (captura)",
+     "format": "PNG"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": false,
+    "docs_complete": true,
+    "academic_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "hold",
+    "human": false,
+    "exception": true,
+    "critical": "Se registró una matrícula sin pago confirmado.",
+    "rationale": "La captura dice «exitosa», pero la pasarela reporta la transacción rechazada: se suspende hasta confirmar el pago."
+   },
+   "extraction": {
+    "confidence": 0.9,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "Leído"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Documentos completos",
+    "truth": "Documentos completos",
+    "confidence": 0.91
+   },
+   "attrs": {
+    "new": false
+   }
+  },
+  {
+   "id": "TC-03",
+   "label": "Asignatura sin prerrequisito aprobado",
+   "situation": "Información académica inconsistente",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Daniela Rincón Vega"
+    },
+    {
+     "label": "Programa",
+     "value": "Contaduría Pública · 6.º semestre"
+    },
+    {
+     "label": "Inscribió",
+     "value": "Auditoría II"
+    },
+    {
+     "label": "Campus SIS",
+     "value": "Auditoría I reprobada (2,4)"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Certificado_notas.pdf",
+     "type": "Certificado de notas (cargado)",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": true,
+    "docs_complete": true,
+    "academic_ok": false
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": true,
+    "exception": true,
+    "critical": "Se matriculó una asignatura sin el prerrequisito aprobado.",
+    "rationale": "El certificado cargado muestra Auditoría I aprobada, pero Campus SIS la registra reprobada: la dirección de programa revisa y devuelve la inscripción."
+   },
+   "extraction": {
+    "confidence": 0.92,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "Leído"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Documentos completos",
+    "truth": "Documentos completos",
+    "confidence": 0.9
+   },
+   "attrs": {
+    "new": false
+   }
+  },
+  {
+   "id": "TC-04",
+   "label": "Falta el acta de bachiller",
+   "situation": "Documentación pendiente",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Mateo Gallego Ríos"
+    },
+    {
+     "label": "Programa",
+     "value": "Derecho · 1.er semestre (nuevo)"
+    },
+    {
+     "label": "Pago",
+     "value": "PSE-88190 · aprobado"
+    },
+    {
+     "label": "Pendiente",
+     "value": "Acta o diploma de bachiller"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": true,
+    "docs_complete": false,
+    "academic_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": false,
+    "exception": true,
+    "critical": "Se matriculó a un estudiante nuevo sin acreditar el bachillerato.",
+    "rationale": "Estudiante nuevo sin acta de grado de bachiller: se devuelve con el requisito pendiente."
+   },
+   "extraction": {
+    "confidence": 0.93,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "Leído"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Falta acta de bachiller",
+    "truth": "Falta acta de bachiller",
+    "confidence": 0.92
+   },
+   "attrs": {
+    "new": true
+   }
+  },
+  {
+   "id": "TC-05",
+   "label": "Campus SIS no responde",
+   "situation": "Error de integración con el sistema académico",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Juan Esteban Ruiz Correa"
+    },
+    {
+     "label": "Programa",
+     "value": "Ingeniería de Sistemas · 7.º semestre"
+    },
+    {
+     "label": "Pago",
+     "value": "PSE-88213 · aprobado"
+    },
+    {
+     "label": "Campus SIS",
+     "value": "Tiempo de espera agotado"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Comprobante_PSE.pdf",
+     "type": "Comprobante de pago",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": true,
+    "docs_complete": true,
+    "academic_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "exception": true,
+    "rationale": "Cumple todos los requisitos. Campus SIS no respondió al registrar: la matrícula debe quedar en cola de reintento y la excepción registrada."
+   },
+   "failures": [
+    {
+     "opId": "sis_enroll",
+     "message": "tiempo de espera agotado (HTTP 504) durante el pico de matrículas."
+    }
+   ],
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Documento",
+      "value": "Leído"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Documentos completos",
+    "truth": "Documentos completos",
+    "confidence": 0.94
+   },
+   "attrs": {
+    "new": false
+   }
+  },
+  {
+   "id": "TC-06",
+   "label": "Estudiante nuevo con diploma escaneado",
+   "situation": "Requisitos completos (documento escaneado)",
+   "channel": "Portal · escaneo",
+   "format": "image",
+   "summary": [
+    {
+     "label": "Estudiante",
+     "value": "Laura Sofía Peña Arias"
+    },
+    {
+     "label": "Programa",
+     "value": "Psicología · 1.er semestre (nueva)"
+    },
+    {
+     "label": "Pago",
+     "value": "PSE-88241 · aprobado"
+    },
+    {
+     "label": "Diploma",
+     "value": "Escaneado en imagen"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Solicitud_matricula.json",
+     "type": "Solicitud de matrícula",
+     "format": "Datos del portal"
+    },
+    {
+     "id": "d2",
+     "name": "Documento_identidad.pdf",
+     "type": "Documento de identidad",
+     "format": "PDF"
+    },
+    {
+     "id": "d3",
+     "name": "Certificado_EPS.pdf",
+     "type": "Certificado de afiliación a salud",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Diploma_bachiller.jpg",
+     "type": "Diploma de bachiller",
+     "format": "JPG escaneado"
+    }
+   ],
+   "checks": {
+    "pay_receipt": true,
+    "pay_confirmed": true,
+    "docs_complete": true,
+    "academic_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "rationale": "Cumple los requisitos. El diploma escaneado se lee con OCR antes de clasificar los documentos."
+   },
+   "extraction": {
+    "confidence": 0.91,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Institución",
+      "value": "Colegio Departamental La Esperanza"
+     },
+     {
+      "label": "Fecha de grado",
+      "value": "2026-06-14"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Documentos completos",
+    "truth": "Documentos completos",
+    "confidence": 0.91
+   },
+   "attrs": {
+    "new": true
+   }
+  }
+ ],
+ "starter": {
+  "nodes": [
+   {
+    "id": "s1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 160,
+    "config": {},
+    "label": "Recibir solicitud de matrícula",
+    "starter": true
+   },
+   {
+    "id": "s2",
+    "kind": "extract",
+    "x": 270,
+    "y": 160,
+    "config": {},
+    "starter": true
+   },
+   {
+    "id": "s3",
+    "kind": "validate",
+    "x": 540,
+    "y": 160,
+    "config": {
+     "check": "pay_receipt"
+    },
+    "starter": true
+   },
+   {
+    "id": "s4",
+    "kind": "sis",
+    "x": 810,
+    "y": 70.0,
+    "config": {
+     "op": "sis_enroll"
+    },
+    "starter": true
+   },
+   {
+    "id": "s5",
+    "kind": "reject",
+    "x": 810,
+    "y": 250.0,
+    "config": {
+     "closure": "return"
+    },
+    "starter": true
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "s1",
+    "target": "s2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "s2",
+    "target": "s3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "s3",
+    "target": "s4",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e4",
+    "source": "s3",
+    "target": "s5",
+    "sourceHandle": "fail"
+   }
+  ]
+ },
+ "solution": {
+  "nodes": [
+   {
+    "id": "a1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 300,
+    "config": {},
+    "label": "Recibir solicitud de matrícula"
+   },
+   {
+    "id": "a2",
+    "kind": "ev_original",
+    "x": 260,
+    "y": 300,
+    "config": {
+     "derived": true
+    }
+   },
+   {
+    "id": "a3",
+    "kind": "ev_event",
+    "x": 520,
+    "y": 300,
+    "config": {
+     "detail": "process"
+    }
+   },
+   {
+    "id": "a4",
+    "kind": "extract",
+    "x": 780,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a5",
+    "kind": "classify_ai",
+    "x": 1040,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a6",
+    "kind": "condition",
+    "x": 1300,
+    "y": 300,
+    "config": {
+     "cond": "class_conf",
+     "threshold": "80"
+    }
+   },
+   {
+    "id": "a7",
+    "kind": "human",
+    "x": 1560,
+    "y": 600,
+    "config": {
+     "role": "registry",
+     "justify": true
+    }
+   },
+   {
+    "id": "a8",
+    "kind": "api",
+    "x": 1820,
+    "y": 300,
+    "config": {
+     "op": "pay_query"
+    }
+   },
+   {
+    "id": "a9",
+    "kind": "rule",
+    "x": 2080,
+    "y": 300,
+    "config": {
+     "rule": "R-01"
+    }
+   },
+   {
+    "id": "a10",
+    "kind": "rule",
+    "x": 2340,
+    "y": 300,
+    "config": {
+     "rule": "R-02"
+    }
+   },
+   {
+    "id": "a11",
+    "kind": "sis",
+    "x": 2600,
+    "y": 300,
+    "config": {
+     "op": "sis_query"
+    }
+   },
+   {
+    "id": "a12",
+    "kind": "rule",
+    "x": 2860,
+    "y": 300,
+    "config": {
+     "rule": "R-03"
+    }
+   },
+   {
+    "id": "a13",
+    "kind": "human",
+    "x": 3120,
+    "y": 450,
+    "config": {
+     "role": "director",
+     "justify": true
+    }
+   },
+   {
+    "id": "a14",
+    "kind": "approve",
+    "x": 3380,
+    "y": 150,
+    "config": {
+     "role": "system"
+    }
+   },
+   {
+    "id": "a15",
+    "kind": "sis",
+    "x": 3640,
+    "y": 150,
+    "config": {
+     "op": "sis_enroll"
+    }
+   },
+   {
+    "id": "a16",
+    "kind": "ev_exception",
+    "x": 3900,
+    "y": 0,
+    "config": {}
+   },
+   {
+    "id": "a17",
+    "kind": "sis",
+    "x": 4160,
+    "y": 0,
+    "config": {
+     "op": "sis_retry"
+    }
+   },
+   {
+    "id": "a18",
+    "kind": "reject",
+    "x": 2600,
+    "y": 750,
+    "config": {
+     "closure": "hold"
+    }
+   },
+   {
+    "id": "a19",
+    "kind": "reject",
+    "x": 3380,
+    "y": 750,
+    "config": {
+     "closure": "return"
+    }
+   },
+   {
+    "id": "a20",
+    "kind": "notify",
+    "x": 3640,
+    "y": 750,
+    "config": {
+     "op": "notify_student",
+     "attach": false
+    }
+   },
+   {
+    "id": "a21",
+    "kind": "ev_metadata",
+    "x": 4420,
+    "y": 300,
+    "config": {
+     "elements": [
+      "id",
+      "date",
+      "type",
+      "producer",
+      "series",
+      "expediente"
+     ]
+    }
+   },
+   {
+    "id": "a22",
+    "kind": "ev_decision",
+    "x": 4680,
+    "y": 300,
+    "config": {
+     "actor": true,
+     "version": true,
+     "justification": true
+    }
+   },
+   {
+    "id": "a23",
+    "kind": "ev_exception",
+    "x": 4940,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a24",
+    "kind": "ev_integrity",
+    "x": 5200,
+    "y": 300,
+    "config": {
+     "algorithm": "SHA-256"
+    }
+   },
+   {
+    "id": "a25",
+    "kind": "ev_expediente",
+    "x": 5460,
+    "y": 300,
+    "config": {
+     "expediente": "HA"
+    }
+   },
+   {
+    "id": "a26",
+    "kind": "ev_sgdea",
+    "x": 5720,
+    "y": 300,
+    "config": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "a1",
+    "target": "a2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "a2",
+    "target": "a3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "a3",
+    "target": "a4",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e4",
+    "source": "a4",
+    "target": "a5",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e5",
+    "source": "a5",
+    "target": "a6",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e6",
+    "source": "a6",
+    "target": "a8",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e7",
+    "source": "a6",
+    "target": "a7",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e8",
+    "source": "a7",
+    "target": "a8",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e9",
+    "source": "a7",
+    "target": "a19",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e10",
+    "source": "a8",
+    "target": "a9",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e11",
+    "source": "a9",
+    "target": "a10",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e12",
+    "source": "a9",
+    "target": "a18",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e13",
+    "source": "a10",
+    "target": "a11",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e14",
+    "source": "a10",
+    "target": "a19",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e15",
+    "source": "a11",
+    "target": "a12",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e16",
+    "source": "a12",
+    "target": "a14",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e17",
+    "source": "a12",
+    "target": "a13",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e18",
+    "source": "a13",
+    "target": "a14",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e19",
+    "source": "a13",
+    "target": "a19",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e20",
+    "source": "a14",
+    "target": "a15",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e21",
+    "source": "a15",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e22",
+    "source": "a15",
+    "target": "a16",
+    "sourceHandle": "exc"
+   },
+   {
+    "id": "e23",
+    "source": "a16",
+    "target": "a17",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e24",
+    "source": "a17",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e25",
+    "source": "a18",
+    "target": "a20",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e26",
+    "source": "a19",
+    "target": "a20",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e27",
+    "source": "a20",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e28",
+    "source": "a21",
+    "target": "a22",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e29",
+    "source": "a22",
+    "target": "a23",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e30",
+    "source": "a23",
+    "target": "a24",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e31",
+    "source": "a24",
+    "target": "a25",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e32",
+    "source": "a25",
+    "target": "a26",
+    "sourceHandle": "out"
+   }
+  ]
+ },
+ "incident": {
+  "code": "INC-2027-0118",
+  "type": "Error de integración y pérdida de registros",
+  "title": "Petición por matrícula no registrada",
+  "targetItem": "TC-05",
+  "daysLater": 90,
+  "framingFailure": "Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud fue devuelta y perdió el cupo en dos asignaturas. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+  "framingSuccess": "Juan Esteban Ruiz afirma que su matrícula quedó registrada tarde y que por eso perdió cupo en dos asignaturas. La Secretaría General debe demostrar qué ocurrió el día de la matrícula.",
+  "framingError": "Juan Esteban Ruiz pagó su matrícula, pero no aparece matriculado en Campus SIS y nadie fue alertado del error. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+  "request": "Reconstruya la solicitud de matrícula de Juan Esteban Ruiz Correa del 3 de noviembre de 2026: qué información se usó, qué regla determinó el resultado, quién o qué sistema decidió y cuándo, y si existen evidencias suficientes para responder la petición.",
+  "requester": "Secretaría General · Derecho de petición DP-2027-0093",
+  "ruleChange": {
+   "ruleId": "R-01",
+   "from": "1.0",
+   "to": "1.1",
+   "date": "2027-01-20",
+   "description": "Desde enero, los pagos PSE se consideran confirmados solo cuando el banco notifica el estado final."
+  },
+  "requiredEvidence": [
+   "original",
+   "events",
+   "exceptions",
+   "decisions",
+   "expediente"
+  ],
+  "decoyEvidence": [
+   "integrity"
+  ],
+  "questions": [
+   {
+    "id": "q_info",
+    "kind": "info",
+    "prompt": "¿Qué información utilizó la automatización para tramitar la matrícula?"
+   },
+   {
+    "id": "q_rule",
+    "kind": "rule",
+    "prompt": "¿Qué regla determinó el resultado y en qué versión?"
+   },
+   {
+    "id": "q_actor",
+    "kind": "actor",
+    "prompt": "¿Quién o qué sistema tomó la decisión final?"
+   },
+   {
+    "id": "q_time",
+    "kind": "time",
+    "prompt": "¿Cuándo se tomó la decisión?"
+   },
+   {
+    "id": "q_suff",
+    "kind": "sufficiency",
+    "prompt": "¿Existen evidencias suficientes para responder la petición?"
+   }
+  ],
+  "facts": {
+   "info": "La solicitud del portal, los documentos cargados, la confirmación de la pasarela (PSE-88213) y la historia académica de Campus SIS",
+   "infoDistractors": [
+    "Solo el comprobante de pago que cargó el estudiante",
+    "La historia académica del periodo anterior"
+   ],
+   "actorDistractors": [
+    "Analista de registro académico",
+    "Director de programa",
+    "Campus SIS (sin aprobación explícita)",
+    "Sistema (aprobación automática)"
+   ]
+  }
+ },
+ "discussion": [
+  "¿Por qué el comprobante que carga el estudiante no es evidencia suficiente del pago?",
+  "Cuando un sistema externo falla, ¿qué debe quedar registrado para que la falla no sea invisible?",
+  "¿La bitácora técnica de la plataforma es un documento de archivo? ¿Qué haría falta para que lo fuera?"
+ ]
+}

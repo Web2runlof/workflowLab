@@ -1,0 +1,1552 @@
+{
+ "id": "04",
+ "code": "CTR",
+ "area": "Gestión contractual",
+ "title": "Entregables y solicitudes de pago",
+ "tagline": "Pagar solo lo que el supervisor certificó, con soportes que lo demuestren.",
+ "organization": {
+  "name": "Instituto de Movilidad Sostenible de Riosol",
+  "sector": "Entidad pública del orden distrital",
+  "size": "140 contratos de prestación de servicios",
+  "description": "Entidad ficticia. Cada mes los contratistas presentan informe de actividades, cuenta de cobro y soportes de cumplimiento."
+ },
+ "context": "Los contratistas cargan en el portal su informe mensual, la cuenta de cobro y los soportes. El gestor de contratos registra obligaciones, plazos, valor mensual y supervisor designado; el sistema financiero genera la orden de pago.",
+ "problem": "Se han tramitado pagos con informes que el supervisor no aprobó, entregables vencidos pasan sin alertas y, ante el órgano de control, la entidad no logra demostrar quién autorizó cada pago.",
+ "currentProcess": [
+  {
+   "step": "Recibir informe y cuenta de cobro por correo",
+   "actor": "Profesional de apoyo a la supervisión",
+   "pain": "Versiones distintas del mismo informe"
+  },
+  {
+   "step": "Revisar plazos y obligaciones en el contrato",
+   "actor": "Profesional de apoyo a la supervisión"
+  },
+  {
+   "step": "Firmar la certificación de cumplimiento",
+   "actor": "Supervisor designado",
+   "pain": "Firmas escaneadas reutilizadas"
+  },
+  {
+   "step": "Generar la orden de pago",
+   "actor": "Profesional de tesorería",
+   "pain": "Cierres contables que bloquean el sistema"
+  },
+  {
+   "step": "Archivar en el expediente contractual",
+   "actor": "Gestión documental",
+   "pain": "Soportes que nunca llegan al expediente"
+  }
+ ],
+ "objective": "Automatizar el seguimiento de entregables y solicitudes de pago para que solo se paguen las obligaciones cumplidas y certificadas por el supervisor designado, con un expediente contractual completo y auditable.",
+ "systems": [
+  {
+   "id": "portal",
+   "name": "Portal de contratistas",
+   "kind": "portal",
+   "description": "Carga del informe, la cuenta de cobro y los soportes."
+  },
+  {
+   "id": "contracts",
+   "name": "ContratOS (gestor de contratos)",
+   "kind": "api",
+   "description": "Obligaciones, plazos, valor mensual, supervisor y aprobaciones. Tiene API."
+  },
+  {
+   "id": "finance",
+   "name": "Sistema financiero institucional",
+   "kind": "finance",
+   "description": "Genera la orden de pago. Se bloquea durante los cierres contables."
+  },
+  {
+   "id": "mail",
+   "name": "Correo institucional",
+   "kind": "mail",
+   "description": "Comunicaciones con contratistas y supervisores."
+  },
+  {
+   "id": "platform",
+   "name": "Plataforma de automatización",
+   "kind": "platform",
+   "description": "Ejecuta el flujo. Su bitácora técnica se depura a los 30 días."
+  },
+  {
+   "id": "sgdea",
+   "name": "SGDEA · Expedientes contractuales",
+   "kind": "sgdea",
+   "description": "Gestiona los expedientes contractuales con TRD y metadatos."
+  }
+ ],
+ "inputDocuments": [
+  {
+   "id": "report",
+   "name": "Informe de actividades",
+   "format": "PDF digital",
+   "description": "Describe el cumplimiento de cada obligación."
+  },
+  {
+   "id": "bill",
+   "name": "Cuenta de cobro",
+   "format": "PDF digital",
+   "description": "Valor cobrado y periodo."
+  },
+  {
+   "id": "support",
+   "name": "Soportes de cumplimiento",
+   "format": "PDF, imágenes, actas",
+   "description": "Evidencias de lo ejecutado."
+  },
+  {
+   "id": "ss",
+   "name": "Planilla de seguridad social",
+   "format": "PDF",
+   "description": "Pago de aportes del periodo."
+  }
+ ],
+ "rules": [
+  {
+   "id": "R-01",
+   "version": "1.0",
+   "title": "Entrega oportuna",
+   "text": "El entregable debe presentarse dentro del plazo contractual."
+  },
+  {
+   "id": "R-02",
+   "version": "1.0",
+   "title": "Aprobación del supervisor",
+   "text": "El informe debe estar aprobado por el supervisor designado en ContratOS."
+  },
+  {
+   "id": "R-03",
+   "version": "1.0",
+   "title": "Valor conforme",
+   "text": "El valor cobrado debe corresponder a la forma de pago pactada."
+  },
+  {
+   "id": "R-04",
+   "version": "1.0",
+   "title": "Soportes de cumplimiento",
+   "text": "Cada obligación reportada debe tener soportes que la evidencien."
+  },
+  {
+   "id": "R-05",
+   "version": "1.0",
+   "title": "Certificación para pago",
+   "text": "Ningún pago se autoriza sin la certificación de cumplimiento del supervisor designado."
+  }
+ ],
+ "restrictions": [
+  "Solo el supervisor designado puede certificar el cumplimiento; la plataforma no puede hacerlo por él.",
+  "El sistema financiero se bloquea durante los cierres contables.",
+  "La bitácora de la plataforma se depura a los 30 días."
+ ],
+ "risks": [
+  {
+   "id": "r1",
+   "text": "Pagar sin aprobación del supervisor designado",
+   "control": {
+    "type": "check",
+    "id": "supervisor_ok"
+   }
+  },
+  {
+   "id": "r2",
+   "text": "Autorizar pagos sin el responsable autorizado",
+   "control": {
+    "type": "authorized"
+   }
+  },
+  {
+   "id": "r3",
+   "text": "Pagar un valor distinto al pactado",
+   "control": {
+    "type": "check",
+    "id": "value_ok"
+   }
+  },
+  {
+   "id": "r4",
+   "text": "Pagar obligaciones sin soportes de cumplimiento",
+   "control": {
+    "type": "human"
+   }
+  },
+  {
+   "id": "r5",
+   "text": "Perder una orden de pago por un bloqueo del sistema financiero",
+   "control": {
+    "type": "exceptions"
+   }
+  },
+  {
+   "id": "r6",
+   "text": "Expediente contractual incompleto ante el órgano de control",
+   "control": {
+    "type": "req",
+    "id": "expediente"
+   }
+  }
+ ],
+ "roles": [
+  {
+   "id": "support",
+   "label": "Profesional de apoyo a la supervisión"
+  },
+  {
+   "id": "supervisor",
+   "label": "Supervisor designado del contrato",
+   "authorized": true
+  },
+  {
+   "id": "spender",
+   "label": "Ordenador del gasto",
+   "authorized": true
+  },
+  {
+   "id": "treasury",
+   "label": "Profesional de tesorería"
+  }
+ ],
+ "palette": [
+  "in_form",
+  "in_document",
+  "in_email",
+  "in_query",
+  "ocr",
+  "extract",
+  "classify_ai",
+  "validate",
+  "normalize",
+  "rule",
+  "condition",
+  "human",
+  "approve",
+  "reject",
+  "api",
+  "rpa",
+  "notify",
+  "ev_original",
+  "ev_metadata",
+  "ev_event",
+  "ev_decision",
+  "ev_exception",
+  "ev_expediente",
+  "ev_sgdea",
+  "ev_integrity"
+ ],
+ "checks": [
+  {
+   "id": "on_time",
+   "label": "Entregable dentro del plazo",
+   "question": "¿Se presentó antes del vencimiento contractual?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "ref:contracts"
+   ],
+   "ruleId": "R-01",
+   "passLabel": "Oportuno",
+   "failLabel": "Vencido"
+  },
+  {
+   "id": "supervisor_ok",
+   "label": "Informe aprobado por el supervisor designado",
+   "question": "¿ContratOS registra la aprobación del supervisor?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "ref:contracts"
+   ],
+   "ruleId": "R-02",
+   "passLabel": "Aprobado",
+   "failLabel": "Sin aprobación"
+  },
+  {
+   "id": "value_ok",
+   "label": "Valor cobrado conforme al contrato",
+   "question": "¿El valor coincide con la forma de pago?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "readable",
+    "ref:contracts"
+   ],
+   "ruleId": "R-03",
+   "passLabel": "Conforme",
+   "failLabel": "Diferencia"
+  },
+  {
+   "id": "support_ok",
+   "label": "Soportes de cumplimiento adjuntos",
+   "question": "¿Cada obligación tiene soportes?",
+   "hosts": [
+    "validate",
+    "rule"
+   ],
+   "requires": [
+    "classified"
+   ],
+   "ruleId": "R-04",
+   "passLabel": "Con soportes",
+   "failLabel": "Sin soportes"
+  }
+ ],
+ "conditions": [
+  {
+   "id": "class_conf",
+   "label": "¿La confianza de clasificación supera el umbral?",
+   "kind": "confidence",
+   "source": "classification",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  },
+  {
+   "id": "ext_conf",
+   "label": "¿La confianza de extracción supera el umbral?",
+   "kind": "confidence",
+   "source": "extraction",
+   "passLabel": "Supera el umbral",
+   "failLabel": "Bajo el umbral"
+  }
+ ],
+ "routes": [],
+ "operations": [
+  {
+   "id": "ctr_query",
+   "label": "Consultar contrato, plazos y supervisor en ContratOS",
+   "nodeKinds": [
+    "in_query",
+    "api",
+    "rpa"
+   ],
+   "system": "contracts",
+   "effect": "ref",
+   "provides": "contracts",
+   "businessRecord": "Contrato, plazos y estado de aprobación consultados"
+  },
+  {
+   "id": "fin_order",
+   "label": "Generar orden de pago",
+   "nodeKinds": [
+    "api",
+    "rpa"
+   ],
+   "system": "finance",
+   "effect": "approve",
+   "requires": [
+    "readable"
+   ],
+   "businessRecord": "Orden de pago generada"
+  },
+  {
+   "id": "fin_retry",
+   "label": "Programar orden de pago en cola diferida",
+   "nodeKinds": [
+    "api"
+   ],
+   "system": "finance",
+   "effect": "approve",
+   "requires": [
+    "readable"
+   ],
+   "businessRecord": "Orden de pago generada (cola diferida)"
+  },
+  {
+   "id": "notify_contractor",
+   "label": "Contratista: resultado y ajustes requeridos",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  },
+  {
+   "id": "notify_supervisor",
+   "label": "Supervisor: alerta de vencimiento",
+   "nodeKinds": [
+    "notify"
+   ],
+   "system": "mail",
+   "effect": "notify"
+  }
+ ],
+ "closures": [
+  {
+   "id": "return",
+   "label": "Devolver al contratista para ajuste"
+  },
+  {
+   "id": "escalate",
+   "label": "Suspender el pago y escalar al ordenador del gasto"
+  }
+ ],
+ "expedientes": [
+  {
+   "id": "EC",
+   "label": "Expediente contractual"
+  },
+  {
+   "id": "PAG",
+   "label": "Carpeta de pagos del mes"
+  }
+ ],
+ "metadataElements": [
+  {
+   "id": "id",
+   "label": "Identificador único",
+   "required": true
+  },
+  {
+   "id": "date",
+   "label": "Fecha de radicación",
+   "required": true
+  },
+  {
+   "id": "type",
+   "label": "Tipo documental",
+   "required": true
+  },
+  {
+   "id": "producer",
+   "label": "Contratista (productor)",
+   "required": true
+  },
+  {
+   "id": "series",
+   "label": "Serie: contratos",
+   "required": true
+  },
+  {
+   "id": "expediente",
+   "label": "Número de contrato / expediente",
+   "required": true
+  },
+  {
+   "id": "channel",
+   "label": "Canal de recepción"
+  },
+  {
+   "id": "format",
+   "label": "Formato"
+  },
+  {
+   "id": "fullcontent",
+   "label": "Texto completo del informe dentro del metadato",
+   "overCapture": true
+  }
+ ],
+ "notifyOnReject": true,
+ "evidenceWeights": {
+  "original": 4,
+  "metadata": 3,
+  "events": 3,
+  "decisions": 5,
+  "exceptions": 2,
+  "expediente": 4,
+  "sgdea": 3,
+  "integrity": 1,
+  "access": 0
+ },
+ "outcomeLabels": {
+  "approved": "Orden de pago generada",
+  "rejected": "Devuelto o escalado"
+ },
+ "humanLabels": {
+  "pass": "Valida y continúa",
+  "fail": "No procede"
+ },
+ "baseTime": "2026-11-03T14:00:00Z",
+ "items": [
+  {
+   "id": "TC-01",
+   "label": "Entregable oportuno y completo",
+   "situation": "Entregable presentado oportunamente",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-087"
+    },
+    {
+     "label": "Contratista",
+     "value": "Natalia Quiroga Díaz"
+    },
+    {
+     "label": "Cuenta de cobro",
+     "value": "N.º 10 · $6.200.000"
+    },
+    {
+     "label": "Supervisor",
+     "value": "Aprobó el 2 nov en ContratOS"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_087.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_087.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Soportes_087.pdf",
+     "type": "Soportes de cumplimiento",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_087.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": true,
+    "supervisor_ok": true,
+    "value_ok": true,
+    "support_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "authorized": true,
+    "rationale": "Oportuno, aprobado por el supervisor, valor conforme y con soportes: el supervisor certifica y se genera la orden de pago."
+   },
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$6.200.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro, soportes y planilla",
+    "confidence": 0.92
+   }
+  },
+  {
+   "id": "TC-02",
+   "label": "Estudio de aforos entregado tarde",
+   "situation": "Entregable vencido",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-112"
+    },
+    {
+     "label": "Contratista",
+     "value": "Óscar Lizarazo Mejía"
+    },
+    {
+     "label": "Entregable",
+     "value": "Estudio de aforos"
+    },
+    {
+     "label": "Plazo",
+     "value": "Venció hace 12 días"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_112.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_112.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Soportes_112.pdf",
+     "type": "Soportes de cumplimiento",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_112.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": false,
+    "supervisor_ok": true,
+    "value_ok": true,
+    "support_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "escalate",
+    "human": true,
+    "exception": true,
+    "critical": "Se pagó un entregable vencido sin evaluar el incumplimiento.",
+    "rationale": "El entregable se presentó 12 días tarde: el supervisor evalúa el incumplimiento y el pago se suspende y escala al ordenador del gasto."
+   },
+   "extraction": {
+    "confidence": 0.94,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$7.900.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro, soportes y planilla",
+    "confidence": 0.91
+   }
+  },
+  {
+   "id": "TC-03",
+   "label": "Informe sin aprobación del supervisor",
+   "situation": "Informe sin aprobación del supervisor",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-095"
+    },
+    {
+     "label": "Contratista",
+     "value": "Carolina Vásquez Toro"
+    },
+    {
+     "label": "Cuenta de cobro",
+     "value": "N.º 9 · $5.100.000"
+    },
+    {
+     "label": "ContratOS",
+     "value": "Informe sin aprobación"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_095.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_095.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Soportes_095.pdf",
+     "type": "Soportes de cumplimiento",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_095.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": true,
+    "supervisor_ok": false,
+    "value_ok": true,
+    "support_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": false,
+    "exception": true,
+    "critical": "Se autorizó el pago sin aprobación del supervisor designado.",
+    "rationale": "ContratOS no registra la aprobación del supervisor: se devuelve el trámite hasta que el supervisor apruebe el informe."
+   },
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$5.100.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro, soportes y planilla",
+    "confidence": 0.93
+   }
+  },
+  {
+   "id": "TC-04",
+   "label": "Cuenta de cobro con valor distinto",
+   "situation": "Diferencias entre el contrato y el entregable",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-101"
+    },
+    {
+     "label": "Contratista",
+     "value": "Felipe Arango Restrepo"
+    },
+    {
+     "label": "Cobrado",
+     "value": "$6.800.000"
+    },
+    {
+     "label": "Pactado",
+     "value": "$6.200.000 mensuales"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_101.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_101.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Soportes_101.pdf",
+     "type": "Soportes de cumplimiento",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_101.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": true,
+    "supervisor_ok": true,
+    "value_ok": false,
+    "support_ok": true
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": false,
+    "exception": true,
+    "critical": "Se pagaron $600.000 por encima de lo pactado.",
+    "rationale": "El valor cobrado supera el valor mensual pactado: se devuelve para ajustar la cuenta de cobro."
+   },
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$6.800.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro, soportes y planilla",
+    "confidence": 0.92
+   }
+  },
+  {
+   "id": "TC-05",
+   "label": "Informe sin soportes reales",
+   "situation": "Ausencia de evidencias de cumplimiento",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-118"
+    },
+    {
+     "label": "Contratista",
+     "value": "Mónica Beltrán Suárez"
+    },
+    {
+     "label": "Cuenta de cobro",
+     "value": "N.º 8 · $4.700.000"
+    },
+    {
+     "label": "Soportes",
+     "value": "Una plantilla en blanco"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_118.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_118.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Plantilla_soporte.pdf",
+     "type": "Plantilla en blanco",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_118.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": true,
+    "supervisor_ok": true,
+    "value_ok": true,
+    "support_ok": {
+     "truth": false,
+     "machine": true
+    }
+   },
+   "expected": {
+    "decision": "rejected",
+    "detail": "return",
+    "human": true,
+    "exception": true,
+    "critical": "Se pagaron obligaciones sin evidencias de cumplimiento.",
+    "rationale": "El modelo clasificó una plantilla en blanco como soporte (71 %). La revisión humana detecta que no hay evidencias y devuelve el trámite."
+   },
+   "extraction": {
+    "confidence": 0.93,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$4.700.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro y planilla; sin soportes",
+    "confidence": 0.71
+   }
+  },
+  {
+   "id": "TC-06",
+   "label": "Cierre contable bloquea el pago",
+   "situation": "Error del sistema financiero",
+   "channel": "Portal · PDF",
+   "format": "digital",
+   "summary": [
+    {
+     "label": "Contrato",
+     "value": "IMSR-PS-2026-090"
+    },
+    {
+     "label": "Contratista",
+     "value": "Ricardo Peña Uribe"
+    },
+    {
+     "label": "Cuenta de cobro",
+     "value": "N.º 10 · $6.900.000"
+    },
+    {
+     "label": "Sistema financiero",
+     "value": "Bloqueado por cierre"
+    }
+   ],
+   "documents": [
+    {
+     "id": "d1",
+     "name": "Informe_090.pdf",
+     "type": "Informe de actividades",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d2",
+     "name": "Cuenta_cobro_090.pdf",
+     "type": "Cuenta de cobro",
+     "format": "PDF digital"
+    },
+    {
+     "id": "d3",
+     "name": "Soportes_090.pdf",
+     "type": "Soportes de cumplimiento",
+     "format": "PDF"
+    },
+    {
+     "id": "d4",
+     "name": "Planilla_SS_090.pdf",
+     "type": "Planilla de seguridad social",
+     "format": "PDF"
+    }
+   ],
+   "checks": {
+    "on_time": true,
+    "supervisor_ok": true,
+    "value_ok": true,
+    "support_ok": true
+   },
+   "expected": {
+    "decision": "approved",
+    "human": false,
+    "authorized": true,
+    "exception": true,
+    "rationale": "Cumple todo, pero el sistema financiero está en cierre contable: la orden debe quedar en cola diferida y la excepción registrada."
+   },
+   "failures": [
+    {
+     "opId": "fin_order",
+     "message": "servicio no disponible por cierre contable mensual."
+    }
+   ],
+   "extraction": {
+    "confidence": 0.95,
+    "accurate": true,
+    "fields": [
+     {
+      "label": "Valor cobrado",
+      "value": "$6.900.000"
+     },
+     {
+      "label": "Periodo",
+      "value": "Noviembre 2026"
+     }
+    ]
+   },
+   "classification": {
+    "label": "Informe, cuenta de cobro, soportes y planilla",
+    "truth": "Informe, cuenta de cobro, soportes y planilla",
+    "confidence": 0.92
+   }
+  }
+ ],
+ "starter": {
+  "nodes": [
+   {
+    "id": "s1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 160,
+    "config": {},
+    "label": "Recibir informe y cuenta de cobro",
+    "starter": true
+   },
+   {
+    "id": "s2",
+    "kind": "extract",
+    "x": 270,
+    "y": 160,
+    "config": {},
+    "starter": true
+   },
+   {
+    "id": "s3",
+    "kind": "approve",
+    "x": 540,
+    "y": 160,
+    "config": {
+     "role": "system"
+    },
+    "starter": true
+   },
+   {
+    "id": "s4",
+    "kind": "api",
+    "x": 810,
+    "y": 160,
+    "config": {
+     "op": "fin_order"
+    },
+    "starter": true
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "s1",
+    "target": "s2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "s2",
+    "target": "s3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "s3",
+    "target": "s4",
+    "sourceHandle": "out"
+   }
+  ]
+ },
+ "solution": {
+  "nodes": [
+   {
+    "id": "a1",
+    "kind": "in_form",
+    "x": 0,
+    "y": 300,
+    "config": {},
+    "label": "Recibir informe y cuenta de cobro"
+   },
+   {
+    "id": "a2",
+    "kind": "ev_original",
+    "x": 260,
+    "y": 300,
+    "config": {
+     "derived": true
+    }
+   },
+   {
+    "id": "a3",
+    "kind": "ev_event",
+    "x": 520,
+    "y": 300,
+    "config": {
+     "detail": "process"
+    }
+   },
+   {
+    "id": "a4",
+    "kind": "api",
+    "x": 780,
+    "y": 300,
+    "config": {
+     "op": "ctr_query"
+    }
+   },
+   {
+    "id": "a5",
+    "kind": "extract",
+    "x": 1040,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a6",
+    "kind": "classify_ai",
+    "x": 1300,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a7",
+    "kind": "condition",
+    "x": 1560,
+    "y": 300,
+    "config": {
+     "cond": "class_conf",
+     "threshold": "80"
+    }
+   },
+   {
+    "id": "a8",
+    "kind": "human",
+    "x": 1820,
+    "y": 600,
+    "config": {
+     "role": "support",
+     "justify": true
+    }
+   },
+   {
+    "id": "a9",
+    "kind": "rule",
+    "x": 2080,
+    "y": 300,
+    "config": {
+     "rule": "R-01"
+    }
+   },
+   {
+    "id": "a10",
+    "kind": "human",
+    "x": 2340,
+    "y": 600,
+    "config": {
+     "role": "supervisor",
+     "justify": true
+    }
+   },
+   {
+    "id": "a11",
+    "kind": "rule",
+    "x": 2600,
+    "y": 300,
+    "config": {
+     "rule": "R-02"
+    }
+   },
+   {
+    "id": "a12",
+    "kind": "rule",
+    "x": 2860,
+    "y": 300,
+    "config": {
+     "rule": "R-03"
+    }
+   },
+   {
+    "id": "a13",
+    "kind": "rule",
+    "x": 3120,
+    "y": 300,
+    "config": {
+     "rule": "R-04"
+    }
+   },
+   {
+    "id": "a14",
+    "kind": "approve",
+    "x": 3380,
+    "y": 150,
+    "config": {
+     "role": "supervisor"
+    }
+   },
+   {
+    "id": "a15",
+    "kind": "api",
+    "x": 3640,
+    "y": 150,
+    "config": {
+     "op": "fin_order"
+    }
+   },
+   {
+    "id": "a16",
+    "kind": "ev_exception",
+    "x": 3900,
+    "y": 0,
+    "config": {}
+   },
+   {
+    "id": "a17",
+    "kind": "api",
+    "x": 4160,
+    "y": 0,
+    "config": {
+     "op": "fin_retry"
+    }
+   },
+   {
+    "id": "a18",
+    "kind": "reject",
+    "x": 3380,
+    "y": 600,
+    "config": {
+     "closure": "return"
+    }
+   },
+   {
+    "id": "a19",
+    "kind": "reject",
+    "x": 3380,
+    "y": 750,
+    "config": {
+     "closure": "escalate"
+    }
+   },
+   {
+    "id": "a20",
+    "kind": "notify",
+    "x": 3640,
+    "y": 675.0,
+    "config": {
+     "op": "notify_contractor",
+     "attach": false
+    }
+   },
+   {
+    "id": "a21",
+    "kind": "ev_metadata",
+    "x": 4420,
+    "y": 300,
+    "config": {
+     "elements": [
+      "id",
+      "date",
+      "type",
+      "producer",
+      "series",
+      "expediente"
+     ]
+    }
+   },
+   {
+    "id": "a22",
+    "kind": "ev_decision",
+    "x": 4680,
+    "y": 300,
+    "config": {
+     "actor": true,
+     "version": true,
+     "justification": true
+    }
+   },
+   {
+    "id": "a23",
+    "kind": "ev_exception",
+    "x": 4940,
+    "y": 300,
+    "config": {}
+   },
+   {
+    "id": "a24",
+    "kind": "ev_integrity",
+    "x": 5200,
+    "y": 300,
+    "config": {
+     "algorithm": "SHA-256"
+    }
+   },
+   {
+    "id": "a25",
+    "kind": "ev_expediente",
+    "x": 5460,
+    "y": 300,
+    "config": {
+     "expediente": "EC"
+    }
+   },
+   {
+    "id": "a26",
+    "kind": "ev_sgdea",
+    "x": 5720,
+    "y": 300,
+    "config": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "a1",
+    "target": "a2",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e2",
+    "source": "a2",
+    "target": "a3",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e3",
+    "source": "a3",
+    "target": "a4",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e4",
+    "source": "a4",
+    "target": "a5",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e5",
+    "source": "a5",
+    "target": "a6",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e6",
+    "source": "a6",
+    "target": "a7",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e7",
+    "source": "a7",
+    "target": "a9",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e8",
+    "source": "a7",
+    "target": "a8",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e9",
+    "source": "a8",
+    "target": "a9",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e10",
+    "source": "a8",
+    "target": "a18",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e11",
+    "source": "a9",
+    "target": "a11",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e12",
+    "source": "a9",
+    "target": "a10",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e13",
+    "source": "a10",
+    "target": "a11",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e14",
+    "source": "a10",
+    "target": "a19",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e15",
+    "source": "a11",
+    "target": "a12",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e16",
+    "source": "a11",
+    "target": "a18",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e17",
+    "source": "a12",
+    "target": "a13",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e18",
+    "source": "a12",
+    "target": "a18",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e19",
+    "source": "a13",
+    "target": "a14",
+    "sourceHandle": "pass"
+   },
+   {
+    "id": "e20",
+    "source": "a13",
+    "target": "a18",
+    "sourceHandle": "fail"
+   },
+   {
+    "id": "e21",
+    "source": "a14",
+    "target": "a15",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e22",
+    "source": "a15",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e23",
+    "source": "a15",
+    "target": "a16",
+    "sourceHandle": "exc"
+   },
+   {
+    "id": "e24",
+    "source": "a16",
+    "target": "a17",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e25",
+    "source": "a17",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e26",
+    "source": "a18",
+    "target": "a20",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e27",
+    "source": "a19",
+    "target": "a20",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e28",
+    "source": "a20",
+    "target": "a21",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e29",
+    "source": "a21",
+    "target": "a22",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e30",
+    "source": "a22",
+    "target": "a23",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e31",
+    "source": "a23",
+    "target": "a24",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e32",
+    "source": "a24",
+    "target": "a25",
+    "sourceHandle": "out"
+   },
+   {
+    "id": "e33",
+    "source": "a25",
+    "target": "a26",
+    "sourceHandle": "out"
+   }
+  ]
+ },
+ "incident": {
+  "code": "INC-2027-0176",
+  "type": "Aprobación sin intervención del responsable autorizado",
+  "title": "Requerimiento del órgano de control",
+  "targetItem": "TC-03",
+  "daysLater": 94,
+  "framingFailure": "El órgano de control encontró que la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se pagó sin aprobación del supervisor designado. Pide establecer quién autorizó el pago y con qué soporte.",
+  "framingSuccess": "La contratista Carolina Vásquez Toro reclama que su pago de noviembre fue retenido sin explicación. En una auditoría de rutina, el órgano de control pide demostrar por qué no se pagó.",
+  "framingError": "La cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 quedó sin trámite: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido.",
+  "request": "Reconstruya el trámite del informe y la cuenta de cobro de noviembre del contrato IMSR-PS-2026-095: qué información usó la automatización, qué regla aplicó y en qué versión, quién autorizó o rechazó el pago y cuándo, y si existen evidencias suficientes ante el órgano de control.",
+  "requester": "Oficina de control interno · Requerimiento AC-2027-07",
+  "ruleChange": {
+   "ruleId": "R-02",
+   "from": "1.0",
+   "to": "1.1",
+   "date": "2027-01-15",
+   "description": "Desde enero, la aprobación del supervisor debe registrarse con firma electrónica en ContratOS."
+  },
+  "requiredEvidence": [
+   "original",
+   "metadata",
+   "decisions",
+   "events",
+   "expediente"
+  ],
+  "decoyEvidence": [
+   "integrity"
+  ],
+  "questions": [
+   {
+    "id": "q_info",
+    "kind": "info",
+    "prompt": "¿Qué información utilizó la automatización?"
+   },
+   {
+    "id": "q_rule",
+    "kind": "rule",
+    "prompt": "¿Qué regla determinó el resultado y en qué versión estaba vigente?"
+   },
+   {
+    "id": "q_actor",
+    "kind": "actor",
+    "prompt": "¿Quién o qué sistema autorizó o rechazó el pago?"
+   },
+   {
+    "id": "q_time",
+    "kind": "time",
+    "prompt": "¿Cuándo se tomó esa decisión?"
+   },
+   {
+    "id": "q_suff",
+    "kind": "sufficiency",
+    "prompt": "¿Existen evidencias suficientes ante el órgano de control?"
+   }
+  ],
+  "facts": {
+   "info": "El informe de actividades y la cuenta de cobro cargados en el portal, y el estado de aprobación consultado en ContratOS",
+   "infoDistractors": [
+    "Solo la cuenta de cobro en PDF",
+    "El correo del supervisor reenviado a tesorería"
+   ],
+   "actorDistractors": [
+    "Supervisor designado del contrato",
+    "Ordenador del gasto",
+    "Sistema (aprobación automática)",
+    "Profesional de tesorería"
+   ]
+  }
+ },
+ "discussion": [
+  "¿Una aprobación «automática» puede reemplazar la certificación del supervisor? ¿Qué dice la regla del caso?",
+  "¿Qué documentos deben integrar el expediente contractual para demostrar el cumplimiento de una obligación?",
+  "Si el sistema financiero falla, ¿qué evidencia demuestra que la entidad no dejó de pagar por negligencia?"
+ ]
+}

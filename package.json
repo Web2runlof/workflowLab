@@ -1,0 +1,33 @@
+{
+  "name": "flowlab-automation-simulator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FLOWLAB — Intelligent Automation Simulator. Simulador pedagógico de automatización de procesos y gestión documental electrónica.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource-variable/manrope": "5.3.0",
+    "@xyflow/react": "12.12.1",
+    "lucide-react": "1.85.0",
+    "motion": "12.43.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vitest": "5.1.2"
+  }
+}

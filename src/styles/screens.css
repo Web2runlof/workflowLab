@@ -1,0 +1,406 @@
+/* ── Comprender el caso (dossier) ─────────────────────────── */
+
+.brief {
+  background: var(--cloud);
+}
+.brief-main {
+  width: min(1280px, 100% - 48px);
+  margin: 0 auto;
+  padding: 30px 0 70px;
+}
+.brief-head {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 330px;
+  gap: 32px;
+  align-items: end;
+  padding-bottom: 26px;
+  border-bottom: 2px solid var(--ink);
+}
+.brief-code {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.brief-code .mono {
+  font-size: 12px;
+  color: var(--slate);
+  margin-bottom: 6px;
+}
+.brief-code-n {
+  font-size: 112px;
+  font-weight: 300;
+  letter-spacing: -0.06em;
+  line-height: 0.82;
+  color: var(--ink);
+}
+.brief-area {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.brief-title h1 {
+  font-size: clamp(28px, 2.9vw, 40px);
+  font-weight: 780;
+  letter-spacing: -0.032em;
+  line-height: 1.08;
+  margin-top: 4px;
+}
+.brief-tagline {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.brief-org {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.brief-org div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px;
+}
+.brief-org dt {
+  color: var(--slate);
+}
+.brief-org dd {
+  font-weight: 650;
+}
+
+.brief-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 40px;
+}
+.brief-sec {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+.brief-sec h2 {
+  font-size: 15px;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+.brief-problem {
+  grid-column: 1 / span 7;
+}
+.brief-systems {
+  grid-column: 8 / span 5;
+}
+.brief-process {
+  grid-column: 1 / -1;
+}
+.brief-docs {
+  grid-column: 1 / span 4;
+}
+.brief-rules {
+  grid-column: 5 / span 8;
+}
+.brief-risks {
+  grid-column: 1 / span 4;
+}
+.brief-data {
+  grid-column: 5 / span 8;
+}
+.brief-problem p {
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 40em;
+}
+.brief-problem p + p {
+  margin-top: 10px;
+}
+.brief-pain {
+  color: var(--ink);
+  font-weight: 600;
+}
+.brief-objective {
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: var(--midnight);
+  color: #fff;
+  border-radius: var(--r-md);
+}
+.brief-objective h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #8fb0ff;
+  margin-bottom: 6px;
+}
+.brief-objective p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #fff;
+}
+
+/* Arquitectura de sistemas */
+.sys-arch {
+  display: grid;
+  gap: 0;
+}
+.sys-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.sys-tile {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+}
+.sys-tile svg {
+  color: var(--blue);
+  margin-bottom: 4px;
+}
+.sys-tile b {
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+.sys-tile span {
+  color: var(--slate);
+  line-height: 1.4;
+}
+.sys-bus {
+  height: 20px;
+  display: flex;
+  justify-content: center;
+}
+.sys-bus span {
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--mist) 0 3px, transparent 3px 6px);
+}
+.sys-platform {
+  background: var(--midnight);
+  border-color: var(--midnight);
+  color: #fff;
+}
+.sys-platform svg {
+  color: #8fb0ff;
+}
+.sys-platform span {
+  color: var(--g-200);
+}
+.sys-sgdea {
+  border-color: var(--teal);
+  background: var(--teal-50);
+}
+.sys-sgdea svg {
+  color: var(--teal-ink);
+}
+
+/* Proceso actual */
+.proc-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+}
+.proc-strip li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px 6px 0;
+  position: relative;
+}
+.proc-strip li + li {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.proc-n {
+  font-size: 12px;
+  color: var(--slate);
+}
+.proc-strip b {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.proc-actor {
+  font-size: 12.5px;
+  color: var(--slate);
+}
+.proc-pain {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--red-ink);
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.proc-pain svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.doc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.doc-list li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+.doc-glyph {
+  color: var(--ink);
+  margin-top: 1px;
+}
+.doc-list b {
+  font-size: 14px;
+  display: block;
+}
+.doc-list .mono {
+  font-size: 11.5px;
+  color: var(--slate);
+}
+.doc-list p {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+.rules-table,
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.rules-table th,
+.rules-table td,
+.data-table th,
+.data-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.rules-table thead th,
+.data-table thead th {
+  font-size: 12px;
+  color: var(--slate);
+  font-weight: 650;
+  border-bottom: 1px solid var(--line);
+}
+.rules-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--blue-600);
+}
+.rules-table td.mono {
+  white-space: nowrap;
+  color: var(--slate);
+}
+.data-table td,
+.data-table th {
+  white-space: nowrap;
+}
+.data-table td:nth-child(2) {
+  font-weight: 650;
+}
+.restrictions {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.restrictions li {
+  font-size: 13px;
+  padding-left: 14px;
+  position: relative;
+  color: var(--ink-2);
+}
+.restrictions li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 6px;
+  height: 2px;
+  background: var(--ink);
+}
+.risk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.risk-list li {
+  font-size: 14px;
+  padding: 9px 0 9px 22px;
+  border-bottom: 1px solid var(--line-2);
+  position: relative;
+}
+.risk-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--red);
+  transform: rotate(45deg);
+}
+.brief-data > p {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.brief-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-top: 26px;
+}
+
+@media (max-width: 1100px) {
+  .brief-head {
+    grid-template-columns: 110px 1fr;
+  }
+  .brief-org {
+    grid-column: 1 / -1;
+  }
+  .brief-code-n {
+    font-size: 84px;
+  }
+  .brief-problem,
+  .brief-systems,
+  .brief-docs,
+  .brief-rules,
+  .brief-risks,
+  .brief-data {
+    grid-column: 1 / -1;
+  }
+  .proc-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .proc-strip li + li {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .brief-main {
+    width: calc(100% - 28px);
+  }
+  .proc-strip {
+    grid-template-columns: 1fr;
+  }
+  .brief-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

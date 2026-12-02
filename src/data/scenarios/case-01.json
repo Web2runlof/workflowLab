@@ -1,0 +1,1433 @@
+{
+  "id": "01",
+  "code": "FIN",
+  "area": "Gestión financiera",
+  "title": "Facturas de proveedores",
+  "tagline": "Conciliar cada factura con la orden de compra y la recepción antes de autorizar el pago.",
+  "organization": {
+    "name": "Distribuidora Andina de Insumos S.A.S.",
+    "sector": "Distribución mayorista de insumos industriales",
+    "size": "420 empleados · 1.300 facturas al mes",
+    "description": "Empresa ficticia con sede en Bogotá y tres centros de distribución. El área de cuentas por pagar tiene dos analistas y un jefe de tesorería."
+  },
+  "context": "Las facturas llegan por dos vías: facturas electrónicas en XML entregadas por el proveedor tecnológico y, de proveedores pequeños, representaciones gráficas en PDF escaneado que llegan al buzón de facturación. Hoy todo se transcribe y concilia a mano.",
+  "problem": "Los pagos tardan en promedio nueve días, se han pagado facturas sin recepción de mercancía y, cuando la revisoría fiscal pregunta por un pago, nadie puede demostrar con rapidez por qué se pagó o se rechazó.",
+  "currentProcess": [
+    {
+      "step": "Revisar el buzón y descargar adjuntos",
+      "actor": "Auxiliar contable",
+      "pain": "Adjuntos repetidos y correos reenviados"
+    },
+    {
+      "step": "Transcribir los datos de la factura al ERP",
+      "actor": "Analista de cuentas por pagar",
+      "pain": "Errores de digitación"
+    },
+    {
+      "step": "Comparar con la orden de compra y la entrada de almacén",
+      "actor": "Analista de cuentas por pagar"
+    },
+    {
+      "step": "Pedir aprobación por correo",
+      "actor": "Jefe de tesorería",
+      "pain": "Aprobaciones dispersas en hilos de correo"
+    },
+    {
+      "step": "Programar el pago y guardar la factura en una carpeta compartida",
+      "actor": "Tesorería",
+      "pain": "Carpetas sin metadatos ni control"
+    }
+  ],
+  "objective": "Automatizar la recepción, lectura y conciliación de facturas para programar pagos correctos, con intervención humana solo cuando el riesgo lo exija, y conservar las evidencias que permitan explicar cada pago o rechazo.",
+  "systems": [
+    {
+      "id": "mail",
+      "name": "Buzón facturacion@",
+      "kind": "mail",
+      "description": "Recibe facturas en PDF escaneado de proveedores pequeños."
+    },
+    {
+      "id": "xml",
+      "name": "Proveedor tecnológico de facturación",
+      "kind": "portal",
+      "description": "Entrega las facturas electrónicas en XML, con datos estructurados."
+    },
+    {
+      "id": "erp",
+      "name": "ERP Andina",
+      "kind": "erp",
+      "description": "Órdenes de compra, entradas de almacén y programación de pagos."
+    },
+    {
+      "id": "platform",
+      "name": "Plataforma de automatización",
+      "kind": "platform",
+      "description": "Ejecuta el flujo. Su bitácora técnica se depura automáticamente a los 30 días."
+    },
+    {
+      "id": "sgdea",
+      "name": "SGDEA institucional",
+      "kind": "sgdea",
+      "description": "Gestiona los expedientes de pago con TRD, metadatos y preservación."
+    }
+  ],
+  "inputDocuments": [
+    {
+      "id": "fe",
+      "name": "Factura electrónica",
+      "format": "XML UBL + representación gráfica PDF",
+      "description": "Datos estructurados: no requiere OCR."
+    },
+    {
+      "id": "scan",
+      "name": "Factura escaneada",
+      "format": "PDF imagen",
+      "description": "Requiere OCR para obtener los datos."
+    },
+    {
+      "id": "oc",
+      "name": "Orden de compra",
+      "format": "Registro en el ERP",
+      "description": "Valor pactado, proveedor y estado."
+    },
+    {
+      "id": "rec",
+      "name": "Entrada de almacén",
+      "format": "Registro en el ERP",
+      "description": "Confirma que se recibió la mercancía o el servicio."
+    }
+  ],
+  "rules": [
+    {
+      "id": "R-01",
+      "version": "1.0",
+      "title": "Orden de compra vigente",
+      "text": "Solo se tramitan facturas asociadas a una orden de compra aprobada en el ERP."
+    },
+    {
+      "id": "R-02",
+      "version": "1.0",
+      "title": "Conciliación de valor",
+      "text": "El valor facturado debe coincidir con la orden de compra. Tolerancia: 0 %."
+    },
+    {
+      "id": "R-03",
+      "version": "1.0",
+      "title": "No duplicidad",
+      "text": "No se tramita dos veces el mismo número de factura de un mismo proveedor."
+    },
+    {
+      "id": "R-04",
+      "version": "1.0",
+      "title": "Recepción conforme",
+      "text": "Debe existir entrada de almacén o recibo a satisfacción."
+    },
+    {
+      "id": "R-05",
+      "version": "1.0",
+      "title": "Aprobación por cuantía",
+      "text": "Los pagos superiores a $10.000.000 requieren aprobación del jefe de tesorería."
+    }
+  ],
+  "restrictions": [
+    "Los datos bancarios del proveedor solo se modifican en el ERP, nunca desde el flujo.",
+    "La bitácora de la plataforma de automatización se depura a los 30 días.",
+    "El OCR es simulado: su confianza no garantiza que el dato leído sea correcto."
+  ],
+  "risks": [
+    {
+      "id": "r1",
+      "text": "Pagar dos veces la misma factura",
+      "control": {
+        "type": "check",
+        "id": "duplicate"
+      }
+    },
+    {
+      "id": "r2",
+      "text": "Pagar un valor mal leído por el OCR",
+      "control": {
+        "type": "human"
+      }
+    },
+    {
+      "id": "r3",
+      "text": "Pagar sin orden de compra o sin recepción",
+      "control": {
+        "type": "check",
+        "id": "po_exists"
+      }
+    },
+    {
+      "id": "r4",
+      "text": "Aprobar pagos altos sin el responsable autorizado",
+      "control": {
+        "type": "authorized"
+      }
+    },
+    {
+      "id": "r5",
+      "text": "No poder explicar por qué se pagó o rechazó una factura",
+      "control": {
+        "type": "req",
+        "id": "decisions"
+      }
+    },
+    {
+      "id": "r6",
+      "text": "Perder el original de la factura recibida",
+      "control": {
+        "type": "req",
+        "id": "original"
+      }
+    }
+  ],
+  "roles": [
+    {
+      "id": "ap_analyst",
+      "label": "Analista de cuentas por pagar"
+    },
+    {
+      "id": "treasury_head",
+      "label": "Jefe de tesorería",
+      "authorized": true
+    },
+    {
+      "id": "assistant",
+      "label": "Auxiliar contable"
+    }
+  ],
+  "palette": [
+    "in_document",
+    "in_email",
+    "in_structured",
+    "in_query",
+    "ocr",
+    "extract",
+    "validate",
+    "normalize",
+    "dedupe",
+    "rule",
+    "condition",
+    "human",
+    "approve",
+    "reject",
+    "erp",
+    "api",
+    "rpa",
+    "notify",
+    "ev_original",
+    "ev_metadata",
+    "ev_event",
+    "ev_decision",
+    "ev_exception",
+    "ev_expediente",
+    "ev_sgdea",
+    "ev_integrity"
+  ],
+  "checks": [
+    {
+      "id": "po_exists",
+      "label": "Orden de compra existe en el ERP",
+      "question": "¿La factura referencia una orden de compra aprobada?",
+      "hosts": [
+        "validate",
+        "rule"
+      ],
+      "requires": [
+        "readable",
+        "ref:erp"
+      ],
+      "ruleId": "R-01",
+      "passLabel": "Con orden de compra",
+      "failLabel": "Sin orden de compra"
+    },
+    {
+      "id": "amount_match",
+      "label": "Valor coincide con la orden de compra",
+      "question": "¿El valor facturado es igual al de la orden de compra?",
+      "hosts": [
+        "validate",
+        "rule"
+      ],
+      "requires": [
+        "readable",
+        "ref:erp"
+      ],
+      "ruleId": "R-02",
+      "passLabel": "Coincide",
+      "failLabel": "No coincide"
+    },
+    {
+      "id": "receipt_ok",
+      "label": "Recepción registrada en almacén",
+      "question": "¿Existe entrada de almacén para la orden?",
+      "hosts": [
+        "validate",
+        "rule"
+      ],
+      "requires": [
+        "readable",
+        "ref:erp"
+      ],
+      "ruleId": "R-04",
+      "passLabel": "Recibido",
+      "failLabel": "Sin recepción"
+    },
+    {
+      "id": "required_fields",
+      "label": "Campos obligatorios completos",
+      "question": "¿Están NIT, número, fecha y valor?",
+      "hosts": [
+        "validate"
+      ],
+      "requires": [
+        "readable"
+      ],
+      "passLabel": "Completos",
+      "failLabel": "Incompletos"
+    },
+    {
+      "id": "duplicate",
+      "label": "Mismo proveedor y número ya tramitado",
+      "question": "¿Esta factura ya se había recibido o pagado?",
+      "hosts": [
+        "dedupe",
+        "rule"
+      ],
+      "requires": [
+        "readable"
+      ],
+      "ruleId": "R-03",
+      "passLabel": "Única",
+      "failLabel": "Duplicada"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "is_structured",
+      "label": "¿Es factura electrónica XML?",
+      "kind": "attr",
+      "attr": "format",
+      "equals": "structured",
+      "passLabel": "XML estructurado",
+      "failLabel": "Escaneada"
+    },
+    {
+      "id": "ocr_conf",
+      "label": "¿La confianza de lectura supera el umbral?",
+      "kind": "confidence",
+      "source": "extraction",
+      "passLabel": "Supera el umbral",
+      "failLabel": "Bajo el umbral"
+    },
+    {
+      "id": "high_amount",
+      "label": "¿El valor supera $10.000.000?",
+      "kind": "attr",
+      "attr": "high",
+      "equals": true,
+      "ruleId": "R-05",
+      "passLabel": "Sí, supera",
+      "failLabel": "No supera"
+    }
+  ],
+  "routes": [],
+  "operations": [
+    {
+      "id": "erp_query",
+      "label": "Consultar orden de compra y recepción",
+      "nodeKinds": [
+        "in_query",
+        "erp",
+        "api",
+        "rpa"
+      ],
+      "system": "erp",
+      "effect": "ref",
+      "provides": "erp",
+      "businessRecord": "Orden de compra y entrada de almacén consultadas"
+    },
+    {
+      "id": "erp_register",
+      "label": "Registrar factura en cuentas por pagar",
+      "nodeKinds": [
+        "erp",
+        "api",
+        "rpa"
+      ],
+      "system": "erp",
+      "effect": "record",
+      "requires": [
+        "readable"
+      ],
+      "businessRecord": "Factura registrada en cuentas por pagar"
+    },
+    {
+      "id": "erp_pay",
+      "label": "Programar pago",
+      "nodeKinds": [
+        "erp",
+        "api",
+        "rpa"
+      ],
+      "system": "erp",
+      "effect": "approve",
+      "requires": [
+        "readable"
+      ],
+      "businessRecord": "Pago programado en el ERP"
+    },
+    {
+      "id": "notify_supplier",
+      "label": "Proveedor: resultado y motivo",
+      "nodeKinds": [
+        "notify"
+      ],
+      "system": "mail",
+      "effect": "notify"
+    },
+    {
+      "id": "notify_treasury",
+      "label": "Tesorería: aviso interno",
+      "nodeKinds": [
+        "notify"
+      ],
+      "system": "mail",
+      "effect": "notify"
+    }
+  ],
+  "closures": [
+    {
+      "id": "return",
+      "label": "Devolver al proveedor con motivo"
+    },
+    {
+      "id": "void",
+      "label": "Anular por duplicidad"
+    }
+  ],
+  "expedientes": [
+    {
+      "id": "EXP-PAG",
+      "label": "Expediente de pago del proveedor"
+    },
+    {
+      "id": "EXP-GEN",
+      "label": "Carpeta general de facturas"
+    }
+  ],
+  "metadataElements": [
+    {
+      "id": "id",
+      "label": "Identificador único",
+      "required": true
+    },
+    {
+      "id": "date",
+      "label": "Fecha y hora de recepción",
+      "required": true
+    },
+    {
+      "id": "type",
+      "label": "Tipo documental",
+      "required": true
+    },
+    {
+      "id": "producer",
+      "label": "Proveedor (productor)",
+      "required": true
+    },
+    {
+      "id": "series",
+      "label": "Serie y subserie (TRD)",
+      "required": true
+    },
+    {
+      "id": "expediente",
+      "label": "Código de expediente",
+      "required": true
+    },
+    {
+      "id": "channel",
+      "label": "Canal de recepción"
+    },
+    {
+      "id": "format",
+      "label": "Formato"
+    },
+    {
+      "id": "fullcontent",
+      "label": "Contenido completo de la factura dentro del metadato",
+      "overCapture": true
+    }
+  ],
+  "notifyOnReject": true,
+  "evidenceWeights": {
+    "original": 4,
+    "metadata": 3,
+    "events": 3,
+    "decisions": 5,
+    "exceptions": 2,
+    "expediente": 3,
+    "sgdea": 4,
+    "integrity": 1,
+    "access": 0
+  },
+  "outcomeLabels": {
+    "approved": "Pago programado",
+    "rejected": "Devuelta o anulada"
+  },
+  "humanLabels": {
+    "pass": "Confirma y continúa",
+    "fail": "Devuelve"
+  },
+  "baseTime": "2026-11-03T13:00:00Z",
+  "items": [
+    {
+      "id": "TC-01",
+      "label": "Factura electrónica conforme",
+      "situation": "Factura correcta",
+      "channel": "Proveedor tecnológico · XML",
+      "format": "structured",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "FE-2026-00467"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Suministros Técnicos del Norte S.A.S."
+        },
+        {
+          "label": "Valor",
+          "value": "$8.450.000"
+        },
+        {
+          "label": "Orden de compra",
+          "value": "OC-2026-1182 · $8.450.000"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "FE-2026-00467.xml",
+          "type": "Factura electrónica",
+          "format": "XML UBL"
+        },
+        {
+          "id": "d2",
+          "name": "FE-2026-00467.pdf",
+          "type": "Representación gráfica",
+          "format": "PDF"
+        }
+      ],
+      "checks": {
+        "po_exists": true,
+        "amount_match": true,
+        "receipt_ok": true,
+        "required_fields": true,
+        "duplicate": true
+      },
+      "attrs": {
+        "high": false
+      },
+      "expected": {
+        "decision": "approved",
+        "human": false,
+        "rationale": "Coincide con la orden de compra y existe recepción: se programa el pago."
+      }
+    },
+    {
+      "id": "TC-02",
+      "label": "Factura escaneada con valor mal leído",
+      "situation": "Diferencias en los valores (lectura OCR)",
+      "channel": "Correo · PDF escaneado",
+      "format": "image",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "FE-2026-00481"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Comercial ABC S.A.S."
+        },
+        {
+          "label": "Valor real",
+          "value": "$12.300.000"
+        },
+        {
+          "label": "Orden de compra",
+          "value": "OC-2026-1207 · $12.300.000"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "Factura_FE-2026-00481.pdf",
+          "type": "Factura (representación escaneada)",
+          "format": "PDF imagen"
+        }
+      ],
+      "extraction": {
+        "confidence": 0.78,
+        "accurate": false,
+        "fields": [
+          {
+            "label": "Número de factura",
+            "value": "FE-2026-00481"
+          },
+          {
+            "label": "Proveedor",
+            "value": "Comercial ABC"
+          },
+          {
+            "label": "Valor identificado",
+            "value": "$12.800.000",
+            "truth": "$12.300.000"
+          },
+          {
+            "label": "NIT",
+            "value": "900.481.226-1"
+          }
+        ]
+      },
+      "checks": {
+        "po_exists": true,
+        "amount_match": {
+          "truth": true,
+          "machine": false
+        },
+        "receipt_ok": true,
+        "required_fields": true,
+        "duplicate": true
+      },
+      "attrs": {
+        "high": true
+      },
+      "expected": {
+        "decision": "approved",
+        "human": true,
+        "authorized": true,
+        "exception": true,
+        "rationale": "El OCR leyó $12.800.000 con 78 % de confianza; el valor real es $12.300.000. La revisión humana corrige el dato y el pago, por ser superior a $10 M, lo aprueba el jefe de tesorería."
+      }
+    },
+    {
+      "id": "TC-03",
+      "label": "Factura XML con valor superior a la orden",
+      "situation": "Diferencias en los valores",
+      "channel": "Proveedor tecnológico · XML",
+      "format": "structured",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "FE-2026-00502"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Logística Integral del Caribe S.A."
+        },
+        {
+          "label": "Valor facturado",
+          "value": "$5.940.000"
+        },
+        {
+          "label": "Orden de compra",
+          "value": "OC-2026-1215 · $5.400.000"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "FE-2026-00502.xml",
+          "type": "Factura electrónica",
+          "format": "XML UBL"
+        },
+        {
+          "id": "d2",
+          "name": "FE-2026-00502.pdf",
+          "type": "Representación gráfica",
+          "format": "PDF"
+        }
+      ],
+      "checks": {
+        "po_exists": true,
+        "amount_match": false,
+        "receipt_ok": true,
+        "required_fields": true,
+        "duplicate": true
+      },
+      "attrs": {
+        "high": false
+      },
+      "expected": {
+        "decision": "rejected",
+        "human": false,
+        "exception": true,
+        "critical": "Se pagaron $540.000 por encima de lo pactado.",
+        "rationale": "El valor facturado supera en $540.000 la orden de compra: se devuelve al proveedor para nota crédito."
+      }
+    },
+    {
+      "id": "TC-04",
+      "label": "Factura reenviada por correo",
+      "situation": "Factura duplicada",
+      "channel": "Correo · PDF escaneado",
+      "format": "image",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "FE-2026-00467"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Suministros Técnicos del Norte S.A.S."
+        },
+        {
+          "label": "Valor",
+          "value": "$8.450.000"
+        },
+        {
+          "label": "Antecedente",
+          "value": "La misma factura llegó en XML (TC-01)"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "RV_ Factura FE-2026-00467.pdf",
+          "type": "Factura (representación escaneada)",
+          "format": "PDF imagen"
+        }
+      ],
+      "extraction": {
+        "confidence": 0.93,
+        "accurate": true,
+        "fields": [
+          {
+            "label": "Número de factura",
+            "value": "FE-2026-00467"
+          },
+          {
+            "label": "Proveedor",
+            "value": "Suministros Técnicos del Norte"
+          },
+          {
+            "label": "Valor identificado",
+            "value": "$8.450.000"
+          },
+          {
+            "label": "NIT",
+            "value": "830.112.457-3"
+          }
+        ]
+      },
+      "checks": {
+        "po_exists": true,
+        "amount_match": true,
+        "receipt_ok": true,
+        "required_fields": true,
+        "duplicate": false
+      },
+      "duplicateOf": "TC-01",
+      "attrs": {
+        "high": false
+      },
+      "humanDecision": "approved",
+      "humanNote": "El revisor validó el contenido de la factura, pero no consultó el historial de pagos y la aprobó.",
+      "expected": {
+        "decision": "rejected",
+        "detail": "void",
+        "human": false,
+        "exception": true,
+        "critical": "Pago duplicado de $8.450.000.",
+        "rationale": "Es la misma factura FE-2026-00467 ya tramitada en XML: debe anularse por duplicidad."
+      }
+    },
+    {
+      "id": "TC-05",
+      "label": "Factura ilegible",
+      "situation": "Información ilegible",
+      "channel": "Correo · PDF escaneado",
+      "format": "image",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "No legible"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Ferretería El Progreso"
+        },
+        {
+          "label": "Valor",
+          "value": "No legible"
+        },
+        {
+          "label": "Orden de compra",
+          "value": "OC-2026-1220 (según el correo)"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "scan_0098.pdf",
+          "type": "Factura (representación escaneada)",
+          "format": "PDF imagen"
+        }
+      ],
+      "extraction": {
+        "confidence": 0.41,
+        "accurate": false,
+        "fields": [
+          {
+            "label": "Número de factura",
+            "value": "FE-20?6-0?5?3"
+          },
+          {
+            "label": "Proveedor",
+            "value": "Ferret… El Pro…"
+          },
+          {
+            "label": "Valor identificado",
+            "value": "$3.?60.000"
+          },
+          {
+            "label": "NIT",
+            "value": "8??.112.5??"
+          }
+        ]
+      },
+      "checks": {
+        "po_exists": {
+          "truth": true,
+          "machine": false
+        },
+        "amount_match": false,
+        "receipt_ok": true,
+        "required_fields": false,
+        "duplicate": true
+      },
+      "attrs": {
+        "high": false
+      },
+      "expected": {
+        "decision": "rejected",
+        "detail": "return",
+        "human": true,
+        "exception": true,
+        "rationale": "La imagen no permite leer número, NIT ni valor: se solicita al proveedor un documento legible."
+      }
+    },
+    {
+      "id": "TC-06",
+      "label": "Factura sin orden de compra",
+      "situation": "Ausencia de orden de compra",
+      "channel": "Proveedor tecnológico · XML",
+      "format": "structured",
+      "summary": [
+        {
+          "label": "Factura",
+          "value": "FE-2026-00519"
+        },
+        {
+          "label": "Proveedor",
+          "value": "Consultores Asociados RM S.A.S."
+        },
+        {
+          "label": "Valor",
+          "value": "$3.200.000"
+        },
+        {
+          "label": "Orden de compra",
+          "value": "No referenciada"
+        }
+      ],
+      "documents": [
+        {
+          "id": "d1",
+          "name": "FE-2026-00519.xml",
+          "type": "Factura electrónica",
+          "format": "XML UBL"
+        },
+        {
+          "id": "d2",
+          "name": "FE-2026-00519.pdf",
+          "type": "Representación gráfica",
+          "format": "PDF"
+        }
+      ],
+      "checks": {
+        "po_exists": false,
+        "amount_match": false,
+        "receipt_ok": false,
+        "required_fields": true,
+        "duplicate": true
+      },
+      "attrs": {
+        "high": false
+      },
+      "expected": {
+        "decision": "rejected",
+        "detail": "return",
+        "human": false,
+        "exception": true,
+        "critical": "Se pagó un servicio sin orden de compra ni recepción.",
+        "rationale": "No hay orden de compra ni recepción asociadas: se devuelve al proveedor."
+      }
+    }
+  ],
+  "starter": {
+    "nodes": [
+      {
+        "id": "s1",
+        "kind": "in_document",
+        "x": 0,
+        "y": 160,
+        "config": {},
+        "label": "Recibir factura",
+        "starter": true
+      },
+      {
+        "id": "s2",
+        "kind": "erp",
+        "x": 270,
+        "y": 160,
+        "config": {
+          "op": "erp_query"
+        },
+        "starter": true
+      },
+      {
+        "id": "s3",
+        "kind": "approve",
+        "x": 540,
+        "y": 160,
+        "config": {
+          "role": "system"
+        },
+        "starter": true
+      },
+      {
+        "id": "s4",
+        "kind": "erp",
+        "x": 810,
+        "y": 160,
+        "config": {
+          "op": "erp_pay"
+        },
+        "starter": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "se1",
+        "source": "s1",
+        "target": "s2",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "se2",
+        "source": "s2",
+        "target": "s3",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "se3",
+        "source": "s3",
+        "target": "s4",
+        "sourceHandle": "out"
+      }
+    ]
+  },
+  "solution": {
+    "nodes": [
+      {
+        "id": "a1",
+        "kind": "in_document",
+        "x": 0,
+        "y": 300,
+        "config": {},
+        "label": "Recibir factura"
+      },
+      {
+        "id": "a2",
+        "kind": "ev_original",
+        "x": 260,
+        "y": 300,
+        "config": {
+          "derived": true
+        }
+      },
+      {
+        "id": "a3",
+        "kind": "ev_event",
+        "x": 520,
+        "y": 300,
+        "config": {
+          "detail": "process"
+        }
+      },
+      {
+        "id": "a4",
+        "kind": "condition",
+        "x": 780,
+        "y": 300,
+        "config": {
+          "cond": "is_structured"
+        }
+      },
+      {
+        "id": "a5",
+        "kind": "ocr",
+        "x": 1040,
+        "y": 460,
+        "config": {}
+      },
+      {
+        "id": "a6",
+        "kind": "condition",
+        "x": 1300,
+        "y": 460,
+        "config": {
+          "cond": "ocr_conf",
+          "threshold": "80"
+        }
+      },
+      {
+        "id": "a7",
+        "kind": "human",
+        "x": 1560,
+        "y": 600,
+        "config": {
+          "role": "ap_analyst",
+          "justify": true
+        }
+      },
+      {
+        "id": "a8",
+        "kind": "dedupe",
+        "x": 1820,
+        "y": 300,
+        "config": {
+          "check": "duplicate"
+        }
+      },
+      {
+        "id": "a9",
+        "kind": "erp",
+        "x": 2080,
+        "y": 300,
+        "config": {
+          "op": "erp_query"
+        }
+      },
+      {
+        "id": "a10",
+        "kind": "validate",
+        "x": 2340,
+        "y": 300,
+        "config": {
+          "check": "po_exists"
+        }
+      },
+      {
+        "id": "a11",
+        "kind": "rule",
+        "x": 2600,
+        "y": 300,
+        "config": {
+          "rule": "R-02"
+        }
+      },
+      {
+        "id": "a12",
+        "kind": "condition",
+        "x": 2860,
+        "y": 300,
+        "config": {
+          "cond": "high_amount"
+        }
+      },
+      {
+        "id": "a13",
+        "kind": "approve",
+        "x": 3120,
+        "y": 200,
+        "config": {
+          "role": "treasury_head"
+        }
+      },
+      {
+        "id": "a14",
+        "kind": "approve",
+        "x": 3120,
+        "y": 400,
+        "config": {
+          "role": "system"
+        }
+      },
+      {
+        "id": "a15",
+        "kind": "erp",
+        "x": 3380,
+        "y": 300,
+        "config": {
+          "op": "erp_pay"
+        }
+      },
+      {
+        "id": "a16",
+        "kind": "reject",
+        "x": 2600,
+        "y": 640,
+        "config": {
+          "closure": "return"
+        }
+      },
+      {
+        "id": "a17",
+        "kind": "reject",
+        "x": 2080,
+        "y": 520,
+        "config": {
+          "closure": "void"
+        }
+      },
+      {
+        "id": "a18",
+        "kind": "notify",
+        "x": 2860,
+        "y": 640,
+        "config": {
+          "op": "notify_supplier",
+          "attach": false
+        }
+      },
+      {
+        "id": "a19",
+        "kind": "ev_metadata",
+        "x": 3640,
+        "y": 460,
+        "config": {
+          "elements": [
+            "id",
+            "date",
+            "type",
+            "producer",
+            "series",
+            "expediente",
+            "channel"
+          ]
+        }
+      },
+      {
+        "id": "a20",
+        "kind": "ev_decision",
+        "x": 3900,
+        "y": 460,
+        "config": {
+          "actor": true,
+          "version": true,
+          "justification": true
+        }
+      },
+      {
+        "id": "a21",
+        "kind": "ev_exception",
+        "x": 4160,
+        "y": 460,
+        "config": {}
+      },
+      {
+        "id": "a22",
+        "kind": "ev_integrity",
+        "x": 4420,
+        "y": 460,
+        "config": {
+          "algorithm": "SHA-256"
+        }
+      },
+      {
+        "id": "a23",
+        "kind": "ev_expediente",
+        "x": 4680,
+        "y": 460,
+        "config": {
+          "expediente": "EXP-PAG"
+        }
+      },
+      {
+        "id": "a24",
+        "kind": "ev_sgdea",
+        "x": 4940,
+        "y": 460,
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "b1",
+        "source": "a1",
+        "target": "a2",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b2",
+        "source": "a2",
+        "target": "a3",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b3",
+        "source": "a3",
+        "target": "a4",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b4",
+        "source": "a4",
+        "target": "a8",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b5",
+        "source": "a4",
+        "target": "a5",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b6",
+        "source": "a5",
+        "target": "a6",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b6x",
+        "source": "a5",
+        "target": "a7",
+        "sourceHandle": "exc"
+      },
+      {
+        "id": "b7",
+        "source": "a6",
+        "target": "a8",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b8",
+        "source": "a6",
+        "target": "a7",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b9",
+        "source": "a7",
+        "target": "a8",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b10",
+        "source": "a7",
+        "target": "a16",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b11",
+        "source": "a8",
+        "target": "a9",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b12",
+        "source": "a8",
+        "target": "a17",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b13",
+        "source": "a9",
+        "target": "a10",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b14",
+        "source": "a10",
+        "target": "a11",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b15",
+        "source": "a10",
+        "target": "a16",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b16",
+        "source": "a11",
+        "target": "a12",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b17",
+        "source": "a11",
+        "target": "a16",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b18",
+        "source": "a12",
+        "target": "a13",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b19",
+        "source": "a12",
+        "target": "a14",
+        "sourceHandle": "fail"
+      },
+      {
+        "id": "b20",
+        "source": "a13",
+        "target": "a15",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b21",
+        "source": "a14",
+        "target": "a15",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b22",
+        "source": "a16",
+        "target": "a18",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b23",
+        "source": "a17",
+        "target": "a18",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b24",
+        "source": "a15",
+        "target": "a19",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b25",
+        "source": "a18",
+        "target": "a19",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b26",
+        "source": "a19",
+        "target": "a20",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b27",
+        "source": "a20",
+        "target": "a21",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b28",
+        "source": "a21",
+        "target": "a22",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b29",
+        "source": "a22",
+        "target": "a23",
+        "sourceHandle": "out"
+      },
+      {
+        "id": "b30",
+        "source": "a23",
+        "target": "a24",
+        "sourceHandle": "out"
+      }
+    ]
+  },
+  "incident": {
+    "code": "INC-2027-0142",
+    "type": "Pago duplicado",
+    "title": "Reclamación sobre la factura FE-2026-00467",
+    "targetItem": "TC-04",
+    "daysLater": 92,
+    "framingFailure": "La conciliación bancaria de enero muestra dos pagos de $8.450.000 a Suministros Técnicos del Norte por la misma factura, FE-2026-00467. La revisoría fiscal exige explicar cómo ocurrió.",
+    "framingSuccess": "Suministros Técnicos del Norte afirma que una de sus facturas fue «rechazada sin justificación» y amenaza con suspender despachos. La revisoría fiscal pide demostrar qué se decidió y por qué.",
+    "request": "Reconstruya la operación sobre la factura FE-2026-00467 recibida por correo el 3 de noviembre de 2026: identifique la información utilizada, la regla aplicada y su versión, quién o qué sistema tomó la decisión y cuándo, y establezca si existen evidencias suficientes para justificar el resultado.",
+    "requester": "Revisoría fiscal · Solicitud RF-2027-014",
+    "ruleChange": {
+      "ruleId": "R-03",
+      "from": "1.0",
+      "to": "1.1",
+      "date": "2026-12-15",
+      "description": "Desde el 15 de diciembre, la regla de duplicidad compara también valor y fecha, no solo número y proveedor."
+    },
+    "requiredEvidence": [
+      "original",
+      "metadata",
+      "decisions",
+      "events",
+      "expediente"
+    ],
+    "decoyEvidence": [
+      "integrity"
+    ],
+    "questions": [
+      {
+        "id": "q_info",
+        "kind": "info",
+        "prompt": "¿Qué información utilizó la automatización para tramitar esta factura?"
+      },
+      {
+        "id": "q_rule",
+        "kind": "rule",
+        "prompt": "¿Qué regla determinó el resultado y en qué versión estaba vigente?"
+      },
+      {
+        "id": "q_actor",
+        "kind": "actor",
+        "prompt": "¿Quién o qué sistema tomó la decisión final?"
+      },
+      {
+        "id": "q_time",
+        "kind": "time",
+        "prompt": "¿Cuándo se tomó esa decisión?"
+      },
+      {
+        "id": "q_suff",
+        "kind": "sufficiency",
+        "prompt": "¿Existen evidencias suficientes para justificar el resultado ante la revisoría?"
+      }
+    ],
+    "facts": {
+      "info": "El PDF escaneado de la factura FE-2026-00467 recibido por correo y los datos que extrajo el OCR (confianza simulada del 93 %)",
+      "infoDistractors": [
+        "La factura electrónica XML FE-2026-00467 entregada por el proveedor tecnológico",
+        "Únicamente la orden de compra OC-2026-1182 consultada en el ERP"
+      ],
+      "actorDistractors": [
+        "Analista de cuentas por pagar",
+        "Jefe de tesorería",
+        "Sistema (aprobación automática)",
+        "ERP Andina (sin aprobación explícita)"
+      ]
+    },
+    "framingError": "Suministros Técnicos del Norte reclama que una factura que envió por correo «desapareció»: nunca fue pagada ni rechazada y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella."
+  },
+  "discussion": [
+    "¿Por qué una revisión humana no detectó la factura duplicada? ¿Qué información le faltaba al revisor?",
+    "¿La representación gráfica escaneada y el XML son el mismo documento de archivo? ¿Cuál debe conservarse?",
+    "¿Qué cambia en la evidencia cuando una regla de negocio se modifica después de una decisión?"
+  ]
+}
