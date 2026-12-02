@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { useRoute, navigate, queryParam } from './lib/router';
 import { useSession } from './state/store';
 import { Landing } from './screens/Landing';
@@ -12,6 +12,8 @@ import { Presentation } from './screens/Presentation';
 import { Report } from './screens/Report';
 import { Instructor } from './screens/Instructor';
 import { References } from './screens/References';
+import { InstructorGate } from './screens/InstructorGate';
+import { checkInstructorKey, instructorUnlocked, unlockInstructor } from './lib/instructorKey';
 
 const SESSION_ROUTES: Record<string, ComponentType> = {
   '/caso': Brief,
@@ -51,9 +53,28 @@ export default function App() {
     if (!instructor && SESSION_ROUTES[path] && !hasSession) navigate('/');
   }, [path, hasSession, instructor]);
 
-  if (instructor) return <Instructor />;
+  if (instructor) return <InstructorArea />;
   if (path === '/fundamentos') return <References />;
   const Screen = SESSION_ROUTES[path];
   if (Screen && hasSession) return <Screen />;
   return <Landing />;
+}
+
+/** El modo docente pide una clave simple (solo disuasiva; ver README). */
+function InstructorArea() {
+  const [ok, setOk] = useState(() => {
+    if (instructorUnlocked()) return true;
+    const k = queryParam('k');
+    if (checkInstructorKey(k)) {
+      unlockInstructor();
+      // Se quita la clave de la barra de direcciones
+      const url = new URL(window.location.href);
+      url.searchParams.delete('k');
+      window.history.replaceState(null, '', url.toString());
+      return true;
+    }
+    return false;
+  });
+  if (!ok) return <InstructorGate onUnlock={() => setOk(true)} />;
+  return <Instructor />;
 }

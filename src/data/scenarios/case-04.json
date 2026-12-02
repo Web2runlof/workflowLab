@@ -1481,9 +1481,13 @@
   "title": "Requerimiento del órgano de control",
   "targetItem": "TC-03",
   "daysLater": 94,
-  "framingFailure": "El órgano de control encontró que la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se pagó sin aprobación del supervisor designado. Pide establecer quién autorizó el pago y con qué soporte.",
-  "framingSuccess": "La contratista Carolina Vásquez Toro reclama que su pago de noviembre fue retenido sin explicación. En una auditoría de rutina, el órgano de control pide demostrar por qué no se pagó.",
-  "framingError": "La cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 quedó sin trámite: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido.",
+  "framing": {
+   "critical": "El órgano de control encontró que la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se pagó sin aprobación del supervisor designado. Pide establecer quién autorizó el pago y con qué soporte.",
+   "wrong": "La contratista Carolina Vásquez Toro reclama que su pago se escaló al ordenador del gasto sin una razón documentada, en vez de devolvérsele la cuenta de cobro para ajuste. El órgano de control pide demostrar por qué se tomó esa decisión.",
+   "open": "La cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 quedó sin trámite: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido.",
+   "error": "El trámite de la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se detuvo por una falla técnica que nadie gestionó: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido.",
+   "success": "La contratista Carolina Vásquez Toro reclama que su pago de noviembre fue retenido sin explicación. En una auditoría de rutina, el órgano de control pide demostrar por qué no se pagó."
+  },
   "request": "Reconstruya el trámite del informe y la cuenta de cobro de noviembre del contrato IMSR-PS-2026-095: qué información usó la automatización, qué regla aplicó y en qué versión, quién autorizó o rechazó el pago y cuándo, y si existen evidencias suficientes ante el órgano de control.",
   "requester": "Oficina de control interno · Requerimiento AC-2027-07",
   "ruleChange": {

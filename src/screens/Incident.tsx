@@ -144,7 +144,7 @@ export function Incident() {
               <blockquote>{def.request}</blockquote>
               <dl className="memo-meta">
                 <div><dt>Operación</dt><dd className="mono">{view.item.id} · {view.item.label}</dd></div>
-                <div><dt>Fecha de la operación</dt><dd>{fmtDate(view.result.events[0]?.at)}</dd></div>
+                <div><dt>Recepción del caso</dt><dd title="Indica cuándo llegó el caso. No prueba cuándo ni quién decidió.">{fmtDate(view.result.events[0]?.at)}</dd></div>
                 <div><dt>Flujo en producción</dt><dd>Versión 1 <span className="mono">{flowHash(s.flowV1!).slice(0, 8)}</span></dd></div>
               </dl>
             </div>

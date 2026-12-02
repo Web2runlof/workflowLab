@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import type { DimensionScore, ScoreReport } from '../engine/types';
-import { DIMENSION_META, CATEGORY_TEXT } from '../engine/scoring';
+import { DIMENSION_META, CATEGORY_TEXT, CATEGORY_ORDER } from '../engine/scoring';
 import { pts } from '../lib/format';
+import { CUTS, LABEL_ANCHORS, ZONES, frame, labelBaseline } from './quadrantGeometry';
 
 /** Regla de 100 puntos: cada dimensión ocupa un ancho proporcional a su peso. */
 export function ScoreRuler({ dims, compact = false }: { dims: DimensionScore[]; compact?: boolean }) {
   return (
-    <div className={`score-ruler ${compact ? 'is-compact' : ''}`} role="img" aria-label={`Puntuación por dimensión: ${dims.map((d) => `${d.label} ${d.score} de ${d.max}`).join(', ')}`}>
+    <div className={`score-ruler ${compact ? 'is-compact' : ''}`} role="img" aria-label={`Puntuación por dimensión: ${dims.map((d) => (d.pending ? `${d.label} pendiente` : `${d.label} ${d.score} de ${d.max}`)).join(', ')}`}>
       <div className="sr-track">
         {dims.map((d) => (
-          <div key={d.id} className={`sr-seg dim-${d.id}`} style={{ flexGrow: d.max }} title={`${d.label}: ${d.score} de ${d.max}`}>
+          <div key={d.id} className={`sr-seg dim-${d.id} ${d.pending ? 'is-pending' : ''}`} style={{ flexGrow: d.max }} title={d.pending ? `${d.label}: pendiente` : `${d.label}: ${d.score} de ${d.max}`}>
             <span className="sr-fill" style={{ width: `${(d.score / d.max) * 100}%` }} />
           </div>
         ))}
@@ -18,7 +19,7 @@ export function ScoreRuler({ dims, compact = false }: { dims: DimensionScore[]; 
         {dims.map((d) => (
           <div key={d.id} style={{ flexGrow: d.max }}>
             <span className="sr-name">{DIMENSION_META[d.id].short}</span>
-            <span className="sr-val mono">{pts(d.score)}<small>/{d.max}</small></span>
+            {d.pending ? <span className="sr-val sr-pending">pendiente</span> : <span className="sr-val mono">{pts(d.score)}<small>/{d.max}</small></span>}
           </div>
         ))}
       </div>
@@ -37,9 +38,8 @@ interface QPoint {
 /** Cuadrante eficiencia operativa vs. capacidad probatoria. */
 export function Quadrant({ points, dark = false, size = 'md' }: { points: QPoint[]; dark?: boolean; size?: 'md' | 'lg' }) {
   const [hover, setHover] = useState<QPoint | null>(null);
-  const W = size === 'lg' ? 520 : 420;
-  const H = size === 'lg' ? 420 : 340;
-  const m = { l: 48, r: 16, t: 16, b: 40 };
+  const f = frame(size);
+  const { W, H, m } = f;
   const iw = W - m.l - m.r;
   const ih = H - m.t - m.b;
   const X = (v: number) => m.l + (v / 100) * iw;
@@ -55,23 +55,27 @@ export function Quadrant({ points, dark = false, size = 'md' }: { points: QPoint
           </marker>
         </defs>
         <rect x={X(0)} y={Y(100)} width={iw} height={ih} className="quad-bg" />
-        <rect x={X(75)} y={Y(100)} width={X(100) - X(75)} height={Y(75) - Y(100)} className="quad-best" />
-        {[50, 75].map((v) => (
-          <g key={v}>
-            <line x1={X(v)} x2={X(v)} y1={Y(0)} y2={Y(100)} className="quad-th" />
-            <line x1={X(0)} x2={X(100)} y1={Y(v)} y2={Y(v)} className="quad-th" />
-          </g>
-        ))}
+        {/* Zonas: los mismos cortes (50 y 75) que usa categorize() */}
+        {ZONES.map((z) => z.rects.map(([x0, y0, x1, y1], i) => (
+          <rect key={`${z.cat}${i}`} x={X(x0)} y={Y(y1)} width={X(x1) - X(x0)} height={Y(y0) - Y(y1)} className={`quad-z z-${z.cat}`} />
+        )))}
+        {/* Corte en 50: separa las cuatro zonas exteriores. Corte en 75: solo delimita «Gobernada». */}
+        <line x1={X(CUTS[0])} x2={X(CUTS[0])} y1={Y(0)} y2={Y(100)} className="quad-th" />
+        <line x1={X(0)} x2={X(100)} y1={Y(CUTS[0])} y2={Y(CUTS[0])} className="quad-th" />
+        <line x1={X(CUTS[1])} x2={X(CUTS[1])} y1={Y(CUTS[1])} y2={Y(100)} className="quad-th is-75" />
+        <line x1={X(CUTS[1])} x2={X(100)} y1={Y(CUTS[1])} y2={Y(CUTS[1])} className="quad-th is-75" />
         {[0, 25, 50, 75, 100].map((v) => (
           <g key={`t${v}`}>
             <text x={X(v)} y={Y(0) + 16} className="quad-tick" textAnchor="middle">{v}</text>
             <text x={X(0) - 8} y={Y(v) + 4} className="quad-tick" textAnchor="end">{v}</text>
           </g>
         ))}
-        <text x={X(2)} y={Y(97)} className="quad-zone">{CATEGORY_TEXT.controlada.label.replace('Automatización ', '')}</text>
-        <text x={X(98)} y={Y(97)} className="quad-zone" textAnchor="end">{CATEGORY_TEXT.gobernada.label.replace('Automatización ', '')}</text>
-        <text x={X(2)} y={Y(3)} className="quad-zone">{CATEGORY_TEXT.fragil.label.replace('Automatización ', '')}</text>
-        <text x={X(98)} y={Y(3)} className="quad-zone" textAnchor="end">{CATEGORY_TEXT.funcional.label.replace('Automatización ', '')}</text>
+        {ZONES.map(({ cat }) => (
+          <text key={cat} x={X(LABEL_ANCHORS[cat].x)} y={Y(labelBaseline(cat, f))} className={`quad-zone zl-${cat}`} textAnchor={LABEL_ANCHORS[cat].anchor}>
+            <title>{CATEGORY_TEXT[cat].label}: {CATEGORY_TEXT[cat].tagline}</title>
+            {CATEGORY_TEXT[cat].short}
+          </text>
+        ))}
         <text x={X(50)} y={H - 4} className="quad-axis" textAnchor="middle">Eficiencia operativa</text>
         <text x={12} y={Y(50)} className="quad-axis" textAnchor="middle" transform={`rotate(-90 12 ${Y(50)})`}>Capacidad probatoria</text>
         {v1 && v2 && (Math.abs(v1.x - v2.x) + Math.abs(v1.y - v2.y) > 3) && (
@@ -128,5 +132,23 @@ export function CoverageBars({ a, b }: { a: ScoreReport['coverage']; b?: ScoreRe
         );
       })}
     </div>
+  );
+}
+
+/** Escala de las cinco categorías, con la regla de cada una y la del grupo resaltada. */
+export function CategoryScale({ current }: { current?: ScoreReport['category'] }) {
+  return (
+    <table className="cat-scale">
+      <thead><tr><th scope="col">Categoría</th><th scope="col">Condición</th><th scope="col">Qué significa</th></tr></thead>
+      <tbody>
+        {CATEGORY_ORDER.map((c) => (
+          <tr key={c} className={c === current ? 'is-current' : ''} aria-current={c === current ? 'true' : undefined}>
+            <th scope="row"><span className={`cat-dot z-${c}`} aria-hidden="true" />{CATEGORY_TEXT[c].short}</th>
+            <td>{CATEGORY_TEXT[c].rule}</td>
+            <td>{CATEGORY_TEXT[c].tagline}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

@@ -173,3 +173,26 @@ export function AnimatedNumber({ value, decimals = 0, duration = 600 }: { value:
   }, [value, duration]);
   return <>{shown.toLocaleString('es-CO', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>;
 }
+
+/**
+ * Indica qué versión del flujo se está viendo después del incidente («Versión 1 · en producción»
+ * o «Versión 2 · proyección») y permite cambiar entre ambas cuando las dos se han ejecutado.
+ */
+export function VersionSwitch({ value, onChange, canSwitch, hint, compact = false }: { value: 1 | 2; onChange: (v: 1 | 2) => void; canSwitch: boolean; hint?: string; compact?: boolean }) {
+  const full = (v: 1 | 2) => (v === 1 ? 'Versión 1 · en producción' : 'Versión 2 · proyección');
+  const label = (v: 1 | 2) => (compact ? (v === 1 ? 'V1 · en producción' : 'V2 · proyección') : full(v));
+  return (
+    <div className={`version-switch is-v${value} ${compact ? 'is-compact' : ''}`} role="group" aria-label="Versión del flujo que se está viendo">
+      {canSwitch ? (
+        <div className="segmented">
+          {([1, 2] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} title={full(v)} aria-label={full(v)}>{label(v)}</button>
+          ))}
+        </div>
+      ) : (
+        <span className="version-tag" title={full(value)}>{label(value)}</span>
+      )}
+      {hint && <span className="version-hint">{hint}</span>}
+    </div>
+  );
+}

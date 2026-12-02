@@ -539,3 +539,31 @@
   display: grid;
   gap: 4px;
 }
+
+/* Etapas: nombres cortos en pantallas de proyección (1280–1440 px) */
+.fl-stage-short { display: none; }
+@media (max-width: 1440px) {
+  .fl-stage-full { display: none; }
+  .fl-stage-short { display: inline; }
+}
+.fl-stage.is-viewing .fl-stage-label { text-decoration: underline; text-underline-offset: 3px; }
+.fl-timer.is-past .mono { color: var(--mist); }
+.is-dark .fl-timer.is-past .mono { color: var(--g-400); }
+.fl-menu-confirm { padding: 8px 10px; max-width: 280px; }
+.fl-menu-confirm p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
+.fl-menu-confirm div { display: flex; gap: 6px; flex-wrap: wrap; }
+.fl-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; padding: 10px 16px; border-radius: 8px; font-size: 14px; background: var(--midnight); color: #fff; box-shadow: 0 10px 30px rgba(16, 24, 32, 0.3); }
+.fl-toast.is-bad { background: var(--red-ink, #b42318); }
+
+/* Selector de versión (después del incidente) */
+.version-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; }
+.version-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--blue-50); color: var(--ink); }
+.version-switch.is-v2 .version-tag { background: rgba(0, 184, 169, 0.14); }
+.fl-dark .version-tag { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.version-hint { font-size: 12px; color: var(--slate); }
+.fl-dark .version-hint { color: var(--g-300); }
+.ex-confirm { flex-basis: 100%; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 200, 90, 0.4); }
+.ex-confirm p { margin: 0 0 8px; font-size: 13px; }
+.ex-confirm div { display: flex; gap: 6px; }
+.version-switch.is-compact .segmented button { font-size: 12px; padding: 0 8px; }
+.ed-confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 0 6px; }

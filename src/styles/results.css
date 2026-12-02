@@ -392,9 +392,17 @@
   fill: #fafbfc;
   stroke: var(--line);
 }
-.quad-best {
-  fill: rgba(0, 184, 169, 0.08);
-}
+.quad-z { stroke: none; }
+.z-fragil { fill: rgba(214, 69, 65, 0.06); }
+.z-documentada { fill: rgba(37, 99, 235, 0.06); }
+.z-funcional { fill: rgba(217, 140, 20, 0.07); }
+.z-controlada { fill: rgba(37, 99, 235, 0.11); }
+.z-gobernada { fill: rgba(0, 184, 169, 0.14); }
+.quad.is-dark .z-fragil { fill: rgba(214, 69, 65, 0.12); }
+.quad.is-dark .z-documentada { fill: rgba(96, 140, 255, 0.10); }
+.quad.is-dark .z-funcional { fill: rgba(240, 170, 60, 0.10); }
+.quad.is-dark .z-controlada { fill: rgba(96, 140, 255, 0.18); }
+.quad.is-dark .z-gobernada { fill: rgba(0, 184, 169, 0.22); }
 .quad-th {
   stroke: var(--line);
   stroke-dasharray: 3 3;
@@ -1431,3 +1439,41 @@
 .rp-table td.mono {
   white-space: nowrap;
 }
+
+/* Escala de categorías */
+.cat-scale { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cat-scale th, .cat-scale td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cat-scale thead th { font-size: 12px; color: var(--slate); font-weight: 600; }
+.cat-scale tbody th { font-weight: 700; white-space: nowrap; }
+.cat-scale tr.is-current { background: var(--blue-50); }
+.cat-scale tr.is-current th::after { content: ' · su flujo'; font-weight: 500; color: var(--blue); }
+.cat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.cat-dot.z-fragil { background: #f4c7c5; }
+.cat-dot.z-documentada { background: #c9d9fb; }
+.cat-dot.z-funcional { background: #f7dfae; }
+.cat-dot.z-controlada { background: #8fb0f5; }
+.cat-dot.z-gobernada { background: #8adcd4; }
+
+/* Modo docente: variantes del incidente */
+.ic-variants { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 10px; }
+.ic-variants li { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }
+.ic-v-cond { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.ic-v-text { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+
+/* Dimensión pendiente (incidente sin responder) */
+.sr-seg.is-pending { background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(138, 149, 163, 0.28) 5px 7px); }
+.sr-pending, .dims-pending { font-size: 12px; font-weight: 600; color: var(--slate); font-style: italic; }
+.fl-dark .sr-pending { color: var(--g-300); }
+.dash-pending { display: flex; gap: 12px; align-items: center; margin: 0 0 18px; padding: 12px 16px; border-radius: 10px; background: var(--amber-50); border: 1px solid rgba(217, 140, 20, 0.35); }
+.dash-pending p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; }
+.dash-pending svg { flex: none; color: var(--amber-ink); }
+.pres-pending { display: flex; gap: 10px; align-items: center; }
+.rp-pending { font-style: italic; color: var(--amber-ink); }
+.pres-tag { font-size: 15px; opacity: 0.75; margin-top: -4px; }
+
+/* Clave del modo docente */
+.instr-gate { min-height: 100vh; display: grid; place-content: center; gap: 28px; padding: 32px; background: var(--paper, #f5f7fa); }
+.instr-gate form { width: min(420px, 90vw); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px; display: grid; gap: 12px; }
+.instr-gate h1 { margin: 0; font-size: 22px; }
+.instr-gate p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.instr-gate-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }

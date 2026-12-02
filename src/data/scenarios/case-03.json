@@ -1467,9 +1467,12 @@
   "title": "Petición por matrícula no registrada",
   "targetItem": "TC-05",
   "daysLater": 90,
-  "framingFailure": "Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud fue devuelta y perdió el cupo en dos asignaturas. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
-  "framingSuccess": "Juan Esteban Ruiz afirma que su matrícula quedó registrada tarde y que por eso perdió cupo en dos asignaturas. La Secretaría General debe demostrar qué ocurrió el día de la matrícula.",
-  "framingError": "Juan Esteban Ruiz pagó su matrícula, pero no aparece matriculado en Campus SIS y nadie fue alertado del error. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+  "framing": {
+   "wrong": "Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud fue devuelta y perdió el cupo en dos asignaturas. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+   "open": "Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud quedó sin trámite: no fue matriculado ni devuelto, y nadie le avisó. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+   "error": "Juan Esteban Ruiz pagó su matrícula, pero no aparece matriculado en Campus SIS y nadie fue alertado del error. Presentó un derecho de petición y la Secretaría General debe responder con soportes.",
+   "success": "Juan Esteban Ruiz afirma que su matrícula quedó registrada tarde y que por eso perdió cupo en dos asignaturas. La Secretaría General debe demostrar qué ocurrió el día de la matrícula."
+  },
   "request": "Reconstruya la solicitud de matrícula de Juan Esteban Ruiz Correa del 3 de noviembre de 2026: qué información se usó, qué regla determinó el resultado, quién o qué sistema decidió y cuándo, y si existen evidencias suficientes para responder la petición.",
   "requester": "Secretaría General · Derecho de petición DP-2027-0093",
   "ruleChange": {

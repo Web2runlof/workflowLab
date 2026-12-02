@@ -1486,9 +1486,13 @@
   "title": "Queja por exposición de datos de salud",
   "targetItem": "TC-05",
   "daysLater": 95,
-  "framingFailure": "Diana Castaño presentó una queja: un compañero de nómina comentó detalles de su historia clínica. La oficina de protección de datos personales debe establecer quién accedió al anexo y con qué autorización.",
-  "framingSuccess": "Diana Castaño, como titular de los datos, pide saber quién ha consultado su concepto médico y el anexo de historia clínica. La oficina de protección de datos personales debe responder con evidencias.",
-  "framingError": "La vinculación de Diana Castaño quedó detenida sin explicación y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias.",
+  "framing": {
+   "wrong": "Diana Castaño reclama que su vinculación fue devuelta para subsanar documentos que estaban completos, y teme que mientras tanto su historia clínica haya circulado entre áreas. La oficina de protección de datos personales debe responder con evidencias.",
+   "open": "La vinculación de Diana Castaño nunca terminó: no fue vinculada ni se le pidió subsanar nada, y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias.",
+   "error": "La vinculación de Diana Castaño quedó detenida sin explicación y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias.",
+   "exposure": "Diana Castaño presentó una queja: un compañero de nómina comentó detalles de su historia clínica. La oficina de protección de datos personales debe establecer quién accedió al anexo y con qué autorización.",
+   "success": "Diana Castaño, como titular de los datos, pide saber quién ha consultado su concepto médico y el anexo de historia clínica. La oficina de protección de datos personales debe responder con evidencias."
+  },
   "request": "Reconstruya el tratamiento de los documentos de ingreso de Diana Castaño Ruiz: qué información usó la automatización, quién tomó la decisión de vinculación y cuándo, qué nivel de acceso se asignó al concepto médico y quién lo consultó, y si existen evidencias suficientes para responder a la titular.",
   "requester": "Oficina de protección de datos personales · Caso PD-2027-031",
   "ruleChange": {
@@ -1552,7 +1556,8 @@
     "distractors": [
      "Solo lo consultó la profesional de seguridad y salud en el trabajo",
      "Nadie lo ha consultado desde la vinculación"
-    ]
+    ],
+    "unknownExplanation": "No hay registro de accesos conservado; no puede demostrarse quién consultó el anexo después de la vinculación. La consulta de febrero de 2027 ocurrió después de la ejecución: solo un registro de accesos activo la habría documentado."
    }
   }
  },

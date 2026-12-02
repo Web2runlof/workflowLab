@@ -310,47 +310,56 @@
 }
 .lp-quad {
   position: relative;
-  padding: 0 0 30px 30px;
+  padding: 0 0 34px 34px;
 }
 .lp-quad-grid {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  aspect-ratio: 1.45;
+  /* Columnas: eficiencia 0–50 · 50–75 · 75–100. Filas: capacidad 100–75 · 75–50 · 50–0. */
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 2fr;
+  grid-template-areas:
+    'doc ctl gob'
+    'doc ctl ctl2'
+    'fra fun fun';
+  aspect-ratio: 1.3;
   border-left: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
 }
 .lp-quad .q {
-  padding: 16px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   justify-content: flex-start;
+  min-width: 0;
 }
 .lp-quad .q b {
   font-size: 15px;
   letter-spacing: -0.01em;
 }
 .lp-quad .q span {
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--slate);
 }
-.q-tl {
-  background: var(--blue-50);
+.q-doc { grid-area: doc; background: var(--blue-50); }
+.q-ctl { grid-area: ctl; background: #dbe7fd; }
+.q-ctl2 { grid-area: ctl2; background: #dbe7fd; }
+.q-gob { grid-area: gob; background: var(--midnight); color: #fff; }
+.q-gob span { color: var(--g-200) !important; }
+.q-fra { grid-area: fra; background: var(--red-50); }
+.q-fun { grid-area: fun; background: var(--amber-50); }
+.lp-cut {
+  position: absolute;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--mist);
 }
-.q-tr {
-  background: var(--midnight);
-  color: #fff;
-}
-.q-tr span {
-  color: var(--g-200) !important;
-}
-.q-bl {
-  background: var(--red-50);
-}
-.q-br {
-  background: var(--amber-50);
-}
+.lp-cut-x50 { left: 50%; bottom: -18px; transform: translateX(-50%); }
+.lp-cut-x75 { left: 75%; bottom: -18px; transform: translateX(-50%); }
+.lp-cut-y50 { left: 4px; bottom: 50%; transform: translateY(50%); }
+.lp-cut-y75 { left: 4px; bottom: 75%; transform: translateY(50%); }
 .lp-quad figcaption .ax-x {
   position: absolute;
   bottom: 0;
@@ -477,3 +486,6 @@
     text-align: left;
   }
 }
+
+.setup-replace { border: 1px solid var(--amber, #d98c14); background: var(--amber-50); border-radius: 10px; padding: 12px 14px; }
+.setup-replace p { margin: 0 0 10px; font-size: 14px; }

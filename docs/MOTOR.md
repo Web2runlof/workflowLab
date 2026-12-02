@@ -8,12 +8,14 @@ El motor vive en `src/engine/` y no depende de la interfaz. Recibe un flujo (nod
 |---|---|
 | `types.ts` | Tipos del dominio: escenario, flujo, eventos, evidencias, puntuación. |
 | `catalog.ts` | Catálogo de los 32 componentes: categoría, salidas, duración y costo simulados, campos de configuración. |
+| `outcome.ts` | Única definición de qué pasos fijan el resultado del caso (la usan la validación y la simulación). |
 | `validate.ts` | Validación estática del flujo antes de ejecutar. |
 | `simulate.ts` | Ejecución de los casos de prueba. |
 | `evidence.ts` | Custodia y cobertura de los requisitos documentales. |
 | `scoring.ts` | Puntuación por dimensión y diagnóstico. |
-| `incident.ts` | Construcción del incidente y calificación de la reconstrucción. |
-| `engine.test.ts` | Pruebas (`npm test`). |
+| `incident.ts` | Construcción del incidente (variante del relato, preguntas y explicaciones) y calificación de la reconstrucción. |
+| `coverage.ts` | Análisis de cobertura de reglas: qué chequeo falla de forma aislada y cuál es decisivo. |
+| `engine.test.ts`, `review.test.ts` | Pruebas (`npm test`). |
 
 ## Validación previa
 
@@ -24,9 +26,25 @@ Antes de ejecutar se detectan, con mensajes para personas no técnicas:
 - componentes desconectados (advertencia);
 - decisiones e integraciones sin configurar;
 - salidas de decisión sin conectar y rutas que terminan en un paso que no produce resultado;
+- **rutas sin cierre** (`no-closure`, error): toda ruta desde la entrada hasta un paso final debe pasar por un paso que fije el resultado del caso. Mensaje: «La ruta termina en … sin aprobar ni rechazar el caso. Agrega una Aprobación, un Rechazo o la acción en el sistema de negocio antes de los pasos de evidencia». Se recorren todas las conexiones, incluidas las salidas de excepción;
 - configuraciones incompatibles: validaciones que comparan contra un sistema que ningún paso anterior consultó, verificación de integridad sin original capturado, transferencia sin metadatos, registro de decisiones ubicado antes de cualquier decisión.
 
 Los errores bloquean la ejecución; las advertencias no.
+
+### Qué pasos cierran un caso
+
+`outcome.ts` define, en un solo lugar, qué pasos fijan el resultado. La simulación usa esa misma función para asignar la decisión, de modo que validación y ejecución no pueden contradecirse:
+
+| Paso | Efecto sobre el caso |
+|---|---|
+| Aprobación | Aprueba. |
+| Rechazo | Rechaza, con el tipo de cierre configurado. |
+| Validación humana | Decide: aprueba o rechaza según el revisor. |
+| Integración cuya operación ejecuta la acción de negocio (programar pago, registrar matrícula, asignar dependencia, crear trabajador, generar orden de pago) | Aprueba, aunque nadie lo haya aprobado antes de forma explícita. |
+
+Los pasos de evidencia, las consultas y las notificaciones no cierran el caso. Por eso «entrada → capturar original → transferir al SGDEA» queda bloqueado en los cinco escenarios.
+
+Como respaldo, si una ejecución termina sin error y sin decisión, el caso se marca **«Sin resultado · caso abierto»** en Execution Center, Evidence Center, Resultados e Informe. No cuenta como resultado correcto ni como procesamiento directo.
 
 ## Cómo se ejecuta un caso
 
@@ -68,10 +86,42 @@ El inspector técnico (Evidence Center) muestra todo lo generado durante la prue
 
 ## Incidente
 
-El incidente toma un caso de prueba objetivo, simula que han pasado unos 90 días y deja disponible solo lo que estaba en el SGDEA o en los sistemas de negocio. Las preguntas se construyen con los hechos reales de la ejecución de la versión 1 (quién decidió, qué regla y en qué versión, cuándo). Si la evidencia necesaria no se conservó, la respuesta correcta es «no puede determinarse con los registros conservados». La versión 2 del flujo se ejecuta aparte: mejora la proyección, pero no modifica lo que la versión 1 conservó.
+El incidente toma un caso de prueba objetivo, simula que han pasado unos 90 días y deja disponible solo lo que estaba en el SGDEA o en los sistemas de negocio.
+
+### Relato según lo que hizo la versión 1
+
+`incidentVariant()` elige el relato del escenario (`incident.framing` en el JSON) según el resultado real del caso objetivo en la versión 1:
+
+| Variante | Condición |
+|---|---|
+| `critical` · aprobación indebida | El caso se aprobó y debía rechazarse, o un dato extraído con error llegó al sistema de negocio. |
+| `wrong` · resultado equivocado | Se rechazó un caso que debía aprobarse, o se cerró de una forma distinta a la esperada. |
+| `wrongDetail` · destino equivocado (opcional) | La decisión fue la esperada, pero el destino o cierre no. Si el escenario no lo define, se usa `wrong`. |
+| `open` · sin resultado | Terminó sin error, pero nadie aprobó ni rechazó. |
+| `error` · error no gestionado | La ejecución se detuvo por un error sin ruta de excepción. |
+| `exposure` · exposición (opcional) | Resultado esperado, pero el documento reservado quedó sin el control de acceso exigido (caso 02). |
+| `success` · acierto | Resultado esperado: la auditoría pide demostrarlo. |
+
+El texto `{detalle}` se reemplaza por el destino o cierre real (por ejemplo, la dependencia a la que se asignó). El modo docente muestra todas las variantes con su condición.
+
+### Preguntas
+
+Las preguntas se construyen con los hechos reales de la ejecución de la versión 1. Si la evidencia necesaria no se conservó, la respuesta correcta es «no puede determinarse con los registros conservados».
+
+- **Información usada.** Se arma con lo que la ejecución realmente usó: documentos recibidos, OCR o extracción con su confianza simulada, clasificación, revisión humana y consultas a sistemas de referencia según los eventos. `facts.info` del JSON queda solo como descripción del documento. Se puede demostrar si se conservó el original y, cuando hubo lectura automática, la representación derivada o la bitácora.
+- **Tiempo y actor.** Si hubo decisión, se pregunta quién decidió y cuándo. Si no hubo decisión (error o caso abierto), el enunciado cambia a «¿Cuándo se detuvo o quedó sin trámite el caso?» y «¿Qué paso fue el último en actuar sobre el caso?»; solo la bitácora conservada lo responde.
+- **Decisión frente a efecto.** Cuando el caso ejecutó la acción de negocio, se agrega una pregunta sobre el registro del sistema de negocio: prueba cuándo se ejecutó la acción, pero no quién decidió ni con qué regla. La tarjeta de la auditoría muestra la «recepción del caso», que indica cuándo llegó el caso y no cuándo se decidió; las explicaciones lo dicen expresamente.
+- **Explicaciones.** Cuando la respuesta es «no puede determinarse», la explicación depende del tipo de pregunta (original, regla y su versión, actor, fecha, accesos). La de accesos puede definirse en el JSON (`facts.access.unknownExplanation`).
+
+La versión 2 del flujo se ejecuta aparte: mejora la proyección, pero no modifica lo que la versión 1 conservó. Execution Center y Evidence Center indican siempre qué versión se está viendo y permiten alternar entre ambas cuando las dos se ejecutaron.
+
+## Cobertura de reglas
+
+`ruleCoverage()` informa, para cada chequeo del escenario, en qué casos de prueba falla de forma aislada (es el único chequeo que falla según los datos reales) y si es **decisivo**: al quitar de la solución de referencia el paso que lo evalúa, al menos un caso termina con otro resultado. La prueba automática lista esta información y advierte las reglas que nunca son decisivas. `docs/ESCENARIOS.md` la resume caso por caso.
 
 ## Agregar o modificar un escenario
 
 1. Copie un archivo de `src/data/scenarios/` y cambie su contenido.
 2. Regístrelo en `src/data/scenarios/index.ts`.
-3. Ejecute `npm test`: las pruebas verifican que el flujo inicial sea ejecutable y obtenga una puntuación baja, y que la solución de referencia resuelva todos los casos, alcance la categoría «gobernada» y permita reconstruir el incidente por completo.
+3. Redacte en `incident.framing` al menos las variantes `wrong`, `open`, `error` y `success` (y `critical` si el caso objetivo debe rechazarse).
+4. Ejecute `npm test`: las pruebas verifican que el flujo inicial sea ejecutable y obtenga una puntuación baja, que la solución de referencia resuelva todos los casos, obtenga 90 puntos y permita reconstruir el incidente por completo, que el relato del incidente corresponda al resultado real en mutaciones de la solución, y listan la cobertura de reglas.

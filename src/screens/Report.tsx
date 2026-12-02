@@ -7,6 +7,7 @@ import { CATEGORY_TEXT } from '../engine/scoring';
 import { REQ_LABEL } from '../engine/evidence';
 import { fmtDate } from '../engine/incident';
 import { FlowSvg } from '../visuals/FlowSvg';
+import { CategoryScale } from '../visuals/Charts';
 import { nodeSummary } from '../components/flow/FlowParts';
 import { CoverageMatrix } from './Evidence';
 import { FINAL_QUESTIONS } from './Dashboard';
@@ -42,6 +43,7 @@ export function Report() {
   const d = s.flowV2 ? diff(s.flowV1, s.flowV2, sc) : null;
   const decisions = s.flowV1.nodes.filter((n) => ['decision', 'evidence'].includes(KINDS[n.kind].category) || ['validate', 'dedupe', 'ocr', 'extract', 'classify_ai'].includes(n.kind));
   const view = c.incident;
+  const incidentPending = !s.incident.submitted;
   return (
     <div className="report">
       <div className="report-bar no-print">
@@ -62,7 +64,7 @@ export function Report() {
           </dl>
           <div className="rp-score">
             <span className="mono">{pts(r1.total)}</span>
-            <div><b>{CATEGORY_TEXT[r1.category].label}</b><p>{r1.diagnosis}</p></div>
+            <div><b>{CATEGORY_TEXT[r1.category].label}</b><p>{r1.diagnosis}</p>{incidentPending && <p className="rp-pending">Incidente pendiente: la dimensión 6 (10 puntos) aún no se califica. Puntuación sobre 90.</p>}</div>
           </div>
         </header>
 
@@ -132,11 +134,11 @@ export function Report() {
                     })}
                   </tbody>
                 </table>
-              ) : <p className="muted">El grupo no registró la respuesta a la auditoría.</p>}
+              ) : <p className="rp-pending">Pendiente: el grupo aún no registró la respuesta a la auditoría. La dimensión 6 no se ha calificado.</p>}
               {s.incident.answers.explanation && <p><b>Explicación del grupo (para revisión del docente):</b> {s.incident.answers.explanation}</p>}
               <p className="muted">Fecha simulada del incidente: {fmtDate(view.incidentDate)}.</p>
             </>
-          ) : <p className="muted">El grupo no llegó a la etapa del incidente.</p>}
+          ) : <p className="rp-pending">Pendiente: el grupo no llegó a la etapa del incidente. La dimensión 6 no se ha calificado.</p>}
         </section>
 
         <section className="rp-sec">
@@ -158,13 +160,15 @@ export function Report() {
               {r1.dimensions.map((dm) => (
                 <tr key={dm.id}>
                   <td>{dm.label}</td>
-                  <td className="mono">{pts(dm.score)}/{dm.max}</td>
+                  <td className="mono">{dm.pending ? 'Pendiente' : `${pts(dm.score)}/${dm.max}`}</td>
                   <td>{dm.lines.map((l) => `${l.label}${l.detail ? ` (${l.detail})` : ''}`).join(' · ')}</td>
                 </tr>
               ))}
-              <tr className="rp-total"><td>Total</td><td className="mono">{pts(r1.total)}/100</td><td>{CATEGORY_TEXT[r1.category].label} · eficiencia operativa {r1.operational}, capacidad probatoria {r1.probative}</td></tr>
+              <tr className="rp-total"><td>Total</td><td className="mono">{pts(r1.total)}/{incidentPending ? 90 : 100}</td><td>{CATEGORY_TEXT[r1.category].label} · eficiencia operativa {r1.operational}, capacidad probatoria {r1.probative}{incidentPending ? ' · sin incluir el incidente, que está pendiente' : ''}</td></tr>
             </tbody>
           </table>
+          <h3>Categorías del diagnóstico</h3>
+          <CategoryScale current={r1.category} />
         </section>
 
         <section className="rp-sec">

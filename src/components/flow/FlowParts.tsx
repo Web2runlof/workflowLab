@@ -101,8 +101,8 @@ function FlowNodeView({ id, data, selected }: NodeProps<FNode>) {
         </span>
         <span className="fl-node-text">
           <span className="fl-node-code mono">{def.code}</span>
-          <b className="fl-node-title">{data.label || def.label}</b>
-          <span className={`fl-node-sub ${sum.missing ? 'is-missing' : ''}`}>{sum.text}</span>
+          <b className="fl-node-title" title={data.label || def.label}>{data.label || def.label}</b>
+          <span className={`fl-node-sub ${sum.missing ? 'is-missing' : ''}`} title={sum.text}>{sum.text}</span>
         </span>
         {(data.errors > 0 || data.warnings > 0) && !play.readOnly && (
           <span className={`fl-node-badge ${data.errors ? 'is-err' : 'is-warn'}`} title={`${data.errors} error(es), ${data.warnings} advertencia(s)`}>
@@ -114,7 +114,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FNode>) {
         <div className="fl-node-outs">
           {main.map((o) => (
             <div key={o.id} className={`fl-out tone-${o.tone}`}>
-              <span>{o.label}</span>
+              <span title={o.label}>{o.label}</span>
               <Handle type="source" position={Position.Right} id={o.id} className={`fl-h fl-h-out tone-${o.tone}`} isConnectable={!play.readOnly} />
             </div>
           ))}

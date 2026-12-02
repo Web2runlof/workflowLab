@@ -46,16 +46,24 @@ export function scoreSolution(sc: Scenario, run: RunResult): DimensionScore {
   return dim('solution', lines);
 }
 
+export const EFFICIENCY_CAP_APPROVE_ALL = 9;
+
 export function scoreEfficiency(sc: Scenario, flow: Flow, run: RunResult): DimensionScore {
   const eligible = sc.items.filter((i) => !i.expected.human);
+  // Procesamiento directo: el caso terminó sin error, con el resultado correcto y sin revisión humana.
+  // Un caso aprobado por error no es «procesamiento directo»: es un error rápido.
   const stpItems = eligible.filter((i) => {
-    const r = run.items.find((x) => x.itemId === i.id)!;
-    return r && !r.humanReviewed && r.status === 'ok';
+    const r = run.items.find((x) => x.itemId === i.id);
+    return !!r && r.status === 'ok' && r.correct && r.detailCorrect && !r.humanReviewed;
+  });
+  const fastWrong = eligible.filter((i) => {
+    const r = run.items.find((x) => x.itemId === i.id);
+    return !!r && r.status === 'ok' && !r.humanReviewed && !(r.correct && r.detailCorrect);
   });
   const stp = eligible.length ? stpItems.length / eligible.length : 1;
   const unnecessaryHuman = eligible.filter((i) => run.items.find((x) => x.itemId === i.id)?.humanReviewed);
   const lines: ScoreLine[] = [
-    { label: `Procesamiento directo: ${stpItems.length} de ${eligible.length} casos que no requerían intervención humana`, points: 9 * stp, max: 9, tone: stp === 1 ? 'good' : stp >= 0.6 ? 'warn' : 'bad', detail: unnecessaryHuman.length ? `Revisión humana innecesaria en ${unnecessaryHuman.map((u) => u.id).join(', ')}` : undefined },
+    { label: `Procesamiento directo correcto: ${stpItems.length} de ${eligible.length} casos que no requerían intervención humana`, points: 9 * stp, max: 9, tone: stp === 1 ? 'good' : stp >= 0.6 ? 'warn' : 'bad', detail: [unnecessaryHuman.length ? `Revisión humana innecesaria en ${unnecessaryHuman.map((u) => u.id).join(', ')}` : '', fastWrong.length ? `Sin intervención, pero con resultado incorrecto: ${fastWrong.map((u) => u.id).join(', ')}` : ''].filter(Boolean).join(' · ') || undefined },
   ];
   // Diseño sin pasos innecesarios
   const reasons = new Map<string, string>();
@@ -72,6 +80,11 @@ export function scoreEfficiency(sc: Scenario, flow: Flow, run: RunResult): Dimen
   if (disconnected.length) { lean -= Math.min(2, disconnected.length * 0.5); leanDetail.push(`${disconnected.length} componente(s) desconectado(s)`); }
   if (rpaWithApi.length) { lean -= 0.5 * rpaWithApi.length; leanDetail.push('RPA donde existía una API disponible (más lento y frágil)'); }
   lines.push({ label: 'Diseño sin automatizaciones innecesarias', points: clamp(lean, 0, 6), max: 6, tone: lean >= 6 ? 'good' : lean >= 3 ? 'warn' : 'bad', detail: leanDetail.join(' · ') || undefined });
+  // Tope: si el flujo aprueba todos los casos, no distingue nada y su eficiencia es aparente.
+  const raw = 9 * stp + clamp(lean, 0, 6);
+  if (run.items.length && run.items.every((r) => r.decision === 'approved') && raw > EFFICIENCY_CAP_APPROVE_ALL) {
+    lines.push({ label: `El flujo aprueba todos los casos: la eficiencia se limita a ${EFFICIENCY_CAP_APPROVE_ALL} de 15`, points: EFFICIENCY_CAP_APPROVE_ALL - raw, max: 0, tone: 'bad' });
+  }
   return dim('efficiency', lines);
 }
 
@@ -155,7 +168,7 @@ export function scoreRecords(sc: Scenario, run: RunResult): DimensionScore {
 }
 
 export function emptyIncident(): DimensionScore {
-  return { id: 'incident', label: DIMENSION_META.incident.label, max: 10, score: 0, lines: [{ label: 'El incidente aún no se ha resuelto', points: 0, max: 10, tone: 'warn' }] };
+  return { id: 'incident', label: DIMENSION_META.incident.label, max: 10, score: 0, pending: true, lines: [{ label: 'Pendiente: el incidente aún no se ha resuelto', points: 0, max: 10, tone: 'warn' }] };
 }
 
 export function riskControl(sc: Scenario, run: RunResult) {
@@ -190,18 +203,30 @@ export function riskControl(sc: Scenario, run: RunResult) {
   });
 }
 
+/**
+ * Diagnóstico según dos ejes (0–100), con cortes en 50 y 75:
+ *  - Gobernada: ambos ≥ 75.
+ *  - Controlada: ambos ≥ 50 (y no ambos ≥ 75).
+ *  - Funcional: eficiencia ≥ 50, capacidad probatoria < 50.
+ *  - Documentada: eficiencia < 50, capacidad probatoria ≥ 50.
+ *  - Frágil: ambos < 50.
+ */
 export function categorize(operational: number, probative: number): ScoreReport['category'] {
   if (operational >= 75 && probative >= 75) return 'gobernada';
   if (operational >= 50 && probative >= 50) return 'controlada';
   if (operational >= 50) return 'funcional';
+  if (probative >= 50) return 'documentada';
   return 'fragil';
 }
 
-export const CATEGORY_TEXT: Record<ScoreReport['category'], { label: string; summary: string }> = {
-  fragil: { label: 'Automatización frágil', summary: 'El flujo no resuelve de forma confiable el problema de negocio. Los errores avanzan o detienen los casos.' },
-  funcional: { label: 'Automatización funcional', summary: 'El proceso funciona, pero la organización no podría demostrar con evidencias lo que ocurrió.' },
-  controlada: { label: 'Automatización controlada', summary: 'Hay controles de negocio y evidencias, con brechas puntuales que conviene cerrar antes de producción.' },
-  gobernada: { label: 'Automatización gobernada', summary: 'El flujo es eficiente y, además, permite explicar, reconstruir y demostrar cada resultado.' },
+export const CATEGORY_ORDER: ScoreReport['category'][] = ['fragil', 'documentada', 'funcional', 'controlada', 'gobernada'];
+
+export const CATEGORY_TEXT: Record<ScoreReport['category'], { label: string; short: string; tagline: string; rule: string; summary: string }> = {
+  fragil: { rule: 'Eficiencia < 50 y capacidad probatoria < 50', label: 'Automatización frágil', short: 'Frágil', tagline: 'No resuelve ni demuestra', summary: 'El flujo no resuelve de forma confiable el problema de negocio y tampoco conserva con qué demostrar lo ocurrido.' },
+  documentada: { rule: 'Eficiencia < 50 y capacidad probatoria ≥ 50', label: 'Automatización documentada', short: 'Documentada', tagline: 'Demuestra lo que hizo, pero no resuelve el problema', summary: 'Demuestra lo que hizo, pero no resuelve el problema: conserva evidencias de resultados que no son los esperados.' },
+  funcional: { rule: 'Eficiencia ≥ 50 y capacidad probatoria < 50', label: 'Automatización funcional', short: 'Funcional', tagline: 'Funciona, pero no demuestra', summary: 'El proceso funciona, pero la organización no podría demostrar con evidencias lo que ocurrió.' },
+  controlada: { rule: 'Ambas ≥ 50, sin que las dos lleguen a 75', label: 'Automatización controlada', short: 'Controlada', tagline: 'Resuelve y documenta, con brechas por cerrar', summary: 'Hay controles de negocio y evidencias, con brechas puntuales que conviene cerrar antes de producción.' },
+  gobernada: { rule: 'Ambas ≥ 75', label: 'Automatización gobernada', short: 'Gobernada', tagline: 'Eficiente y demostrable', summary: 'El flujo es eficiente y, además, permite explicar, reconstruir y demostrar cada resultado.' },
 };
 
 export function scoreAll(sc: Scenario, flow: Flow, run: RunResult, incident?: DimensionScore): ScoreReport {
@@ -222,6 +247,7 @@ export function scoreAll(sc: Scenario, flow: Flow, run: RunResult, incident?: Di
   if (dc.length && dc.every((r) => !r.decisionCapture.version)) notes.push('Las decisiones se registran sin la versión de la regla: un cambio posterior de la regla impedirá saber cuál se aplicó.');
   if (run.items.some((r) => r.evidence.some((e) => e.custody === 'platform'))) notes.push('Parte de lo capturado queda solo en la bitácora de la plataforma, que se depura a los 30 días.');
   if (operational >= 50 && probative < 50) notes.push('Es una automatización eficiente pero débil desde la perspectiva documental.');
+  if (operational < 50 && probative >= 50) notes.push('Conserva evidencias, pero de un proceso que no da el resultado esperado: documentar no reemplaza resolver.');
   return { dimensions: dims, total, max: 100, operational, probative, category, diagnosis: notes.slice(0, 4).join(' '), coverage: cov.map(({ req, label, value, weight }) => ({ req, label, value, weight })), risks: riskControl(sc, run) };
 }
 

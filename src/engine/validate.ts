@@ -1,4 +1,5 @@
 import { KINDS, outputsOf, opsFor } from './catalog';
+import { fixesOutcome } from './outcome';
 import type { Flow, FlowIssue, FlowNode, Scenario } from './types';
 
 export function nodeTitle(n: FlowNode) {
@@ -195,6 +196,15 @@ export function validateFlow(flow: Flow, sc: Scenario): FlowIssue[] {
     }
   }
 
+  // Cierre: toda ruta desde la entrada hasta un paso final debe pasar por un paso que fije el
+  // resultado del caso (Aprobación, Rechazo, Validación humana o la acción en el sistema de negocio).
+  if (order && entries.length === 1) {
+    // Solo pasos que pueden ser finales: las salidas abiertas y los callejones ya se reportan aparte.
+    for (const leaf of openRouteEnds(flow, sc, g, entries[0].id).filter((x) => KINDS[x.kind].leafOk)) {
+      add({ severity: 'error', code: 'no-closure', nodeId: leaf.id, title: `La ruta termina en «${nodeTitle(leaf)}» sin aprobar ni rechazar el caso`, hint: 'Agrega una Aprobación, un Rechazo o la acción en el sistema de negocio antes de los pasos de evidencia.' });
+    }
+  }
+
   // Compatibilidad: datos de referencia y orden de los controles documentales
   if (order) {
     const { may, must } = upstreamSets(flow, sc, g);
@@ -233,6 +243,28 @@ export function validateFlow(flow: Flow, sc: Scenario): FlowIssue[] {
     }
   }
   return issues;
+}
+
+/**
+ * Pasos finales a los que se llega desde la entrada por una ruta que nunca pasó por un cierre.
+ * Se recorren todas las conexiones, incluidas las salidas de excepción.
+ */
+export function openRouteEnds(flow: Flow, sc: Scenario, g = buildGraph(flow), entryId = entryNodes(flow)[0]?.id): FlowNode[] {
+  if (!entryId) return [];
+  const seen = new Set<string>();
+  const ends: FlowNode[] = [];
+  const stack = [entryId];
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const n = g.byId.get(id)!;
+    if (fixesOutcome(n, sc)) continue; // desde aquí la ruta ya tiene resultado
+    const outs = g.out.get(id)!;
+    if (!outs.length) ends.push(n);
+    outs.forEach((o) => stack.push(o.target));
+  }
+  return ends.sort((a, b) => a.x - b.x || a.y - b.y);
 }
 
 export const blocking = (issues: FlowIssue[]) => issues.filter((i) => i.severity === 'error');

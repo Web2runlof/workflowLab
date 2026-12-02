@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CircleCheck, CircleDashed, CircleX, Minus, Play, ArrowRight, Link2, Unlink, Hourglass } from 'lucide-react';
 import { AppBar } from '../components/AppBar';
-import { Status } from '../components/ui';
+import { Status, VersionSwitch } from '../components/ui';
 import { useActiveFlow, useScenario } from '../state/computed';
 import { useSession } from '../state/store';
 import { simulate, flowHash } from '../engine/simulate';
@@ -36,9 +36,17 @@ export function StatusGlyph({ s }: { s: EvidenceStatus | 'na' }) {
 
 export function Evidence() {
   const sc = useScenario();
-  const { flow } = useActiveFlow();
-  const ranHash = useSession((s) => (s.v1Frozen ? s.ranV2Hash : s.ranV1Hash));
+  const { version } = useActiveFlow();
   const v1Frozen = useSession((s) => s.v1Frozen);
+  const flowV1 = useSession((s) => s.flowV1);
+  const flowV2 = useSession((s) => s.flowV2);
+  const ranV1 = useSession((s) => s.ranV1Hash);
+  const ranV2 = useSession((s) => s.ranV2Hash);
+  const [viewVersion, setViewVersion] = useState<1 | 2>(version);
+  useEffect(() => setViewVersion(version), [version]);
+  const flow = viewVersion === 1 ? flowV1 : flowV2 ?? flowV1;
+  const ranHash = viewVersion === 2 ? ranV2 : ranV1;
+  const bothRan = !!flowV1 && !!flowV2 && ranV1 === flowHash(flowV1) && ranV2 === flowHash(flowV2);
   const setStage = useSession((s) => s.setStage);
   const [itemId, setItemId] = useState<string>('TC-01');
   const [sel, setSel] = useState<string | null>(null);
@@ -62,6 +70,7 @@ export function Evidence() {
           <div>
             <h1>Evidence Center</h1>
             <p>Inspector de la dimensión documental de la automatización. No es un SGDEA: muestra lo que ocurrió durante la prueba y si el flujo lo conservó.</p>
+            {v1Frozen && <VersionSwitch value={viewVersion} onChange={(v) => { setViewVersion(v); setSel(null); }} canSwitch={bothRan} hint={viewVersion === 1 ? 'Es lo que estuvo en producción: no cambia con las mejoras.' : 'Proyección: muestra lo que la versión 2 conservaría hacia adelante.'} />}
           </div>
           {!ran && (
             <div className="evid-stale">
@@ -154,7 +163,8 @@ export function Evidence() {
 
         <footer className="evid-foot">
           <button className="btn" onClick={() => navigate('/editor')}>Ajustar el flujo</button>
-          <button className="btn btn-ink" onClick={() => navigate('/ejecucion')}>Volver al Execution Center <ArrowRight size={15} /></button>
+          <button className={v1Frozen ? 'btn' : 'btn btn-ink'} onClick={() => navigate('/ejecucion')}>Volver al Execution Center</button>
+          {v1Frozen && <button className="btn btn-ink" onClick={() => navigate('/incidente')}>Volver al incidente <ArrowRight size={15} /></button>}
         </footer>
       </main>
     </div>

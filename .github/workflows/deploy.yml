@@ -25,12 +25,14 @@ jobs:
       - run: npm test
       # El build compila a dist/ y copia la versión compilada a la raíz del repo.
       - run: npm run build
+        env:
+          VITE_INSTRUCTOR_KEY: ${{ secrets.INSTRUCTOR_KEY }}
       # Fuente «main / (root)»: guarda en main la versión compilada si cambió.
       - name: Actualizar la versión compilada en main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A index.html assets brand favicon.svg .nojekyll
+          git add -A index.html assets brand favicon.svg
           if git diff --cached --quiet; then
             echo "La versión compilada de la raíz ya está al día."
           else

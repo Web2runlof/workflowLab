@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, Play, RotateCcw, Users, X } from 'lucide-react';
+import { ArrowDown, Download, Play, RotateCcw, Users, X } from 'lucide-react';
+import { exportSession } from '../components/AppBar';
 import { IsoStack } from '../visuals/IsoStack';
 import { Logo, LaSalleSlot, Modal } from '../components/ui';
 import { SCENARIOS, getScenario } from '../data/scenarios';
@@ -157,12 +158,19 @@ export function Landing() {
               <li><b>Respuesta al incidente.</b> Reconstruir una operación con lo que realmente se conservó, y mejorar el flujo sabiendo que el pasado no se recupera.</li>
             </ul>
           </div>
-          <figure className="lp-quad" aria-label="Las cuatro categorías del diagnóstico">
+          <figure className="lp-quad" aria-label="Las cinco categorías del diagnóstico, con cortes en 50 y 75">
             <div className="lp-quad-grid">
-              <div className="q q-tl"><b>{CATEGORY_TEXT.controlada.label}</b><span>Documenta y controla, con brechas por cerrar</span></div>
-              <div className="q q-tr"><b>{CATEGORY_TEXT.gobernada.label}</b><span>Eficiente y demostrable</span></div>
-              <div className="q q-bl"><b>{CATEGORY_TEXT.fragil.label}</b><span>No resuelve de forma confiable</span></div>
-              <div className="q q-br"><b>{CATEGORY_TEXT.funcional.label}</b><span>Funciona, pero no demuestra</span></div>
+              {/* Mismos cortes que el cuadrante de resultados: 50 y 75 en ambos ejes */}
+              <div className="q q-doc"><b>{CATEGORY_TEXT.documentada.short}</b><span>{CATEGORY_TEXT.documentada.tagline}</span></div>
+              <div className="q q-ctl"><b>{CATEGORY_TEXT.controlada.short}</b><span>{CATEGORY_TEXT.controlada.tagline}</span></div>
+              <div className="q q-gob"><b>{CATEGORY_TEXT.gobernada.short}</b><span>{CATEGORY_TEXT.gobernada.tagline}</span></div>
+              <div className="q q-ctl2" aria-hidden="true" />
+              <div className="q q-fra"><b>{CATEGORY_TEXT.fragil.short}</b><span>{CATEGORY_TEXT.fragil.tagline}</span></div>
+              <div className="q q-fun"><b>{CATEGORY_TEXT.funcional.short}</b><span>{CATEGORY_TEXT.funcional.tagline}</span></div>
+              <span className="lp-cut lp-cut-x50" aria-hidden="true">50</span>
+              <span className="lp-cut lp-cut-x75" aria-hidden="true">75</span>
+              <span className="lp-cut lp-cut-y50" aria-hidden="true">50</span>
+              <span className="lp-cut lp-cut-y75" aria-hidden="true">75</span>
             </div>
             <figcaption>
               <span className="ax-y">Capacidad probatoria</span>
@@ -197,7 +205,6 @@ export function Landing() {
         </div>
         <div className="lp-foot-links">
           <a href="#/fundamentos">Fundamentos y referencias</a>
-          <a href="?mode=instructor">Modo docente</a>
           <span>
             Diseñado y creado por:{' '}
             <a href="https://www.linkedin.com/in/sergio-gomez-florez/" target="_blank" rel="noreferrer">Sergio Gómez Flórez</a>
@@ -212,6 +219,11 @@ export function Landing() {
 
 function GroupSetup({ open, onClose, preset }: { open: boolean; onClose: () => void; preset: CaseId | null }) {
   const start = useSession((s) => s.startSession);
+  const curName = useSession((s) => s.group?.name ?? null);
+  const curCase = useSession((s) => s.caseId);
+  const current = curName && curCase ? { name: curName, caseId: curCase } : null;
+  const [askReplace, setAskReplace] = useState(false);
+  const [exported, setExported] = useState(false);
   const [name, setName] = useState('');
   const [members, setMembers] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
@@ -224,9 +236,10 @@ function GroupSetup({ open, onClose, preset }: { open: boolean; onClose: () => v
     setDraft('');
   };
 
-  const submit = () => {
+  const submit = (confirmed = false) => {
     if (!name.trim()) return setError('Escribe el número o el nombre del grupo.');
     if (!caseId) return setError('Selecciona el caso asignado a tu grupo.');
+    if (current && !confirmed) return setAskReplace(true);
     const extra = draft.trim() ? [draft.trim()] : [];
     start({ name: name.trim(), members: [...members, ...extra.filter((m) => !members.includes(m))] }, caseId, !!preset);
     onClose();
@@ -234,7 +247,7 @@ function GroupSetup({ open, onClose, preset }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Identifica a tu grupo" width={620}>
+    <Modal open={open} onClose={() => { setAskReplace(false); onClose(); }} title="Identifica a tu grupo" width={620}>
       <form
         className="setup"
         onSubmit={(e) => {
@@ -291,10 +304,21 @@ function GroupSetup({ open, onClose, preset }: { open: boolean; onClose: () => v
           </fieldset>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="setup-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary">Comenzar con el caso</button>
-        </div>
+        {askReplace && current ? (
+          <div className="setup-replace" role="alert">
+            <p>Se reemplazará el avance de <b>{current.name}</b>, caso <span className="mono">{current.caseId}</span>. Ese avance solo está guardado en este navegador.</p>
+            <div className="setup-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setAskReplace(false)}>Cancelar</button>
+              <button type="button" className="btn" onClick={() => { exportSession(); setExported(true); }}><Download size={15} /> {exported ? 'Exportado · exportar de nuevo' : 'Exportar primero'}</button>
+              <button type="button" className="btn btn-primary" onClick={() => submit(true)}>Reemplazar</button>
+            </div>
+          </div>
+        ) : (
+          <div className="setup-actions">
+            <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="btn btn-primary">Comenzar con el caso</button>
+          </div>
+        )}
         <p className="field-help">El avance se guarda solo en este navegador. Puedes exportarlo en cualquier momento desde el menú de la sesión.</p>
       </form>
     </Modal>

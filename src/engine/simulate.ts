@@ -1,5 +1,6 @@
 import { KINDS, accessRank } from './catalog';
 import { buildGraph, entryNodes, topoOrder, nodeTitle } from './validate';
+import { outcomeEffect } from './outcome';
 import type {
   CheckDef, Decision, EvidenceObj, Flow, FlowNode, ItemResult, NodeKind, RunResult, Scenario, SimEvent, TestItem,
 } from './types';
@@ -258,7 +259,7 @@ export function simulateItem(flow: Flow, sc: Scenario, item: TestItem, index: nu
           const ev = newEv({ type: 'business', title: `${op.label}`, phase: 'antes', custody: 'business', data: { sistema: system, consulta: op.label, resultado: op.businessRecord ?? 'Datos de referencia obtenidos', fecha: now() } });
           return { handles: ['out'], result: 'ok', resultLabel: 'Datos de referencia obtenidos', action: op.label, actor: system, input: { operación: op.label }, output: { sistema: system, datos: op.businessRecord ?? 'Referencia' }, evIds: [ev.id] };
         }
-        if (op.effect === 'approve') {
+        if (outcomeEffect(n, sc) === 'approved') {
           if (st.decision === 'rejected') {
             st.violations.push({ nodeId: n.id, code: 'effect-on-rejected', message: `Se ejecutó «${op.label}» sobre un caso rechazado.` });
           }

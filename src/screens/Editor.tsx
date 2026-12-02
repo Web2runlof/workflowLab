@@ -38,6 +38,7 @@ function EditorInner() {
   const v1Frozen = useSession((s) => s.v1Frozen);
   const rf = useReactFlow();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Set<string>>(new Set());
@@ -277,7 +278,15 @@ function EditorInner() {
             <button className="btn btn-icon" onClick={() => rf.fitView({ padding: 0.18, duration: 350 })} aria-label="Ajustar a la pantalla" title="Ajustar a la pantalla"><Maximize size={16} /></button>
             <button className="btn btn-icon" onClick={doLayout} aria-label="Ordenar el flujo" title="Ordenar el flujo automáticamente"><LayoutGrid size={16} /></button>
             <span className="ed-sep" />
-            <button className="btn btn-icon" onClick={() => { if (window.confirm(version === 2 ? '¿Volver la versión 2 al estado de la versión 1?' : '¿Restablecer el flujo inicial del caso? Podrás deshacerlo.')) resetFlow(); }} aria-label="Restablecer flujo" title={version === 2 ? 'Restablecer a la versión 1' : 'Restablecer el flujo inicial'}><RotateCcw size={16} /></button>
+            {!confirmReset ? (
+              <button className="btn btn-icon" onClick={() => setConfirmReset(true)} aria-label="Restablecer flujo" title={version === 2 ? 'Restablecer a la versión 1' : 'Restablecer el flujo inicial'}><RotateCcw size={16} /></button>
+            ) : (
+              <span className="ed-confirm" role="alert">
+                {version === 2 ? '¿Volver la versión 2 al estado de la versión 1?' : '¿Restablecer el flujo inicial? Podrás deshacerlo.'}
+                <button className="btn btn-sm" onClick={() => setConfirmReset(false)}>Cancelar</button>
+                <button className="btn btn-sm btn-primary" onClick={() => { resetFlow(); setConfirmReset(false); }}>Restablecer</button>
+              </span>
+            )}
           </div>
           <div className="ed-runbar">
             <button className={`ed-issues ${errors.length ? 'has-err' : warnings.length ? 'has-warn' : 'is-ok'}`} onClick={() => { setSelected(null); setShowIssues(true); }}>

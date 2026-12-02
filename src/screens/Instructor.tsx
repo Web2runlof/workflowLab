@@ -3,9 +3,12 @@ import { Check, Copy, FileUp, Play, RotateCcw, Trash2, ExternalLink } from 'luci
 import { Logo, Status } from '../components/ui';
 import { SCENARIOS } from '../data/scenarios';
 import { assignmentLink, baseUrl } from '../lib/router';
+import { lockInstructor } from '../lib/instructorKey';
 import { simulate, flowHash } from '../engine/simulate';
 import { scoreAll, CATEGORY_TEXT, DIMENSION_META } from '../engine/scoring';
 import { REQ_LABEL } from '../engine/evidence';
+import { buildIncident, incidentVariants } from '../engine/incident';
+import type { IncidentVariant } from '../engine/types';
 import { FlowSvg, wrapFlow } from '../visuals/FlowSvg';
 import { Quadrant } from '../visuals/Charts';
 import { emptySession, isValidSession, useSession, type SessionData } from '../state/store';
@@ -14,11 +17,23 @@ import { FINAL_QUESTIONS } from './Dashboard';
 import { downloadText, pts } from '../lib/format';
 import type { CaseId, ScoreReport } from '../engine/types';
 
+const VARIANT_NAME: Record<IncidentVariant, string> = {
+  critical: 'Aprobación indebida.',
+  wrong: 'Resultado equivocado.',
+  wrongDetail: 'Destino equivocado.',
+  open: 'Sin resultado.',
+  error: 'Error no gestionado.',
+  exposure: 'Exposición de datos.',
+  success: 'Acierto.',
+};
+
 type Tab = 'cases' | 'rules' | 'results' | 'discussion' | 'demo';
 
 function CopyLink({ id }: { id: string }) {
   const [ok, setOk] = useState(false);
+  const [manual, setManual] = useState(false);
   const link = assignmentLink(id);
+  if (manual) return <input className="input input-sm" readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Enlace de asignación para copiar" autoFocus />;
   return (
     <button
       className="btn btn-sm"
@@ -26,7 +41,7 @@ function CopyLink({ id }: { id: string }) {
         try {
           await navigator.clipboard.writeText(link);
         } catch {
-          window.prompt('Copia el enlace de asignación:', link);
+          setManual(true);
         }
         setOk(true);
         setTimeout(() => setOk(false), 1600);
@@ -48,10 +63,13 @@ export function Instructor() {
   const [openCase, setOpenCase] = useState<CaseId | null>('01');
   const [imported, setImported] = useState<Imported[]>([]);
   const [msg, setMsg] = useState('');
+  const [confirmWipe, setConfirmWipe] = useState(false);
   const importSession = useSession((s) => s.importSession);
   const reset = useSession((s) => s.reset);
 
   const refScores = useMemo(() => Object.fromEntries(SCENARIOS.map((sc) => [sc.id, scoreAll(sc, sc.solution, simulate(sc.solution, sc))])), []);
+  const starterVariant = useMemo(() => Object.fromEntries(SCENARIOS.map((sc) => [sc.id, buildIncident(sc, simulate(sc.starter, sc))?.variant])), []);
+  const refVariant = useMemo(() => Object.fromEntries(SCENARIOS.map((sc) => [sc.id, buildIncident(sc, simulate(sc.solution, sc))?.variant])), []);
   const starterScores = useMemo(() => Object.fromEntries(SCENARIOS.map((sc) => [sc.id, scoreAll(sc, sc.starter, simulate(sc.starter, sc))])), []);
 
   const onFiles = async (files: FileList | null) => {
@@ -104,6 +122,7 @@ export function Instructor() {
         <Logo />
         <span className="instr-mode">Modo docente</span>
         <a className="btn btn-sm btn-ghost" href={baseUrl()}><ExternalLink size={14} /> Abrir la vista de estudiantes</a>
+        <button className="btn btn-sm btn-ghost" onClick={() => { lockInstructor(); window.location.href = baseUrl(); }}>Cerrar el modo docente</button>
       </header>
       <nav className="instr-tabs" role="tablist" aria-label="Secciones del modo docente">
         {([['cases', 'Escenarios y asignación'], ['rules', 'Reglas de evaluación'], ['results', 'Resultados de los grupos'], ['discussion', 'Preguntas de discusión'], ['demo', 'Demostración']] as const).map(([id, l]) => (
@@ -148,7 +167,19 @@ export function Instructor() {
                           </div>
                           <div>
                             <h3>Incidente</h3>
-                            <p><b>{sc.incident.type}</b> sobre <span className="mono">{sc.incident.targetItem}</span>. {sc.incident.framingFailure}</p>
+                            <p><b>{sc.incident.type}</b> sobre <span className="mono">{sc.incident.targetItem}</span>, {sc.incident.daysLater} días después. El relato depende de lo que la versión 1 del grupo hizo con ese caso:</p>
+                            <ul className="ic-variants">
+                              {incidentVariants(sc).map((v) => (
+                                <li key={v.id}>
+                                  <p className="ic-v-cond"><b>{VARIANT_NAME[v.id]}</b> {v.condition}
+                                    {starterVariant[sc.id] === v.id && <Status tone="warn">Flujo inicial</Status>}
+                                    {refVariant[sc.id] === v.id && <Status tone="good">Solución de referencia</Status>}
+                                  </p>
+                                  <p className="ic-v-text">{v.text}</p>
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="muted">Descripción del documento objetivo: {sc.incident.facts.info}. La respuesta a «¿qué información se usó?» se arma con lo que la ejecución realmente usó.</p>
                             <p className="muted">Evidencias exigidas: {sc.incident.requiredEvidence.map((r) => REQ_LABEL[r].toLowerCase()).join(', ')}.</p>
                             {sc.incident.ruleChange && <p className="muted">Cambio de regla: {sc.incident.ruleChange.ruleId} v{sc.incident.ruleChange.from} → v{sc.incident.ruleChange.to}. {sc.incident.ruleChange.description}</p>}
                             <h3>Puntuaciones de referencia</h3>
@@ -268,7 +299,14 @@ export function Instructor() {
                 </button>
               ))}
             </div>
-            <button className="btn btn-danger" onClick={() => { if (window.confirm('¿Borrar la sesión guardada en este navegador?')) { reset(); setMsg('Sesión local reiniciada.'); setTab('results'); } }}><RotateCcw size={15} /> Reiniciar la demostración</button>
+            {!confirmWipe ? (
+              <button className="btn btn-danger" onClick={() => setConfirmWipe(true)}><RotateCcw size={15} /> Reiniciar la demostración</button>
+            ) : (
+              <span className="ed-confirm" role="alert">Se borrará la sesión guardada en este navegador.
+                <button className="btn btn-sm" onClick={() => setConfirmWipe(false)}>Cancelar</button>
+                <button className="btn btn-sm btn-danger" onClick={() => { reset(); setConfirmWipe(false); setMsg('Sesión local reiniciada.'); setTab('results'); }}>Borrar</button>
+              </span>
+            )}
           </section>
         )}
       </main>

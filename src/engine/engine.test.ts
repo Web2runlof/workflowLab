@@ -58,7 +58,8 @@ describe('escenarios', () => {
         const run = simulate(sc.starter, sc);
         const view = buildIncident(sc, run)!;
         expect(view.actualGaps.length).toBeGreaterThan(0);
-        view.questions.filter((q) => q.kind !== 'sufficiency').forEach((q) => expect(q.correctId).toBe('unknown'));
+        // El registro propio del sistema de negocio («effect») sí se conserva: prueba cuándo se ejecutó la acción, no quién decidió.
+        view.questions.filter((q) => q.kind !== 'sufficiency' && q.kind !== 'effect').forEach((q) => expect(q.correctId).toBe('unknown'));
       });
     });
   }

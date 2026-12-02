@@ -367,6 +367,10 @@
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.005em;
+  /* Una línea con puntos suspensivos; el texto completo aparece al pasar el cursor (title) */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fl-node-sub {
   font-size: 11.5px;
@@ -403,6 +407,12 @@
 .fl-node-outs {
   border-top: 1px solid var(--g-700);
   padding: 3px 0 4px;
+}
+.fl-out span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fl-out {
   position: relative;

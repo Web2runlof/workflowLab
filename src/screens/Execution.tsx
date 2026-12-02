@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, useReactFlow } from '@xyflow/react';
 import { AlertOctagon, ArrowRight, FileSearch, Pause, Pencil, Play, SkipForward, CircleCheck, CircleX, CircleDashed, Loader2 } from 'lucide-react';
 import { AppBar } from '../components/AppBar';
-import { AnimatedNumber, KindIcon, Segmented, Status } from '../components/ui';
+import { AnimatedNumber, KindIcon, Segmented, Status, VersionSwitch } from '../components/ui';
 import { ScenarioCtx, PlayCtx, edgeTypes, flowToRF, nodeTypes, type NodeRunState, type PlayState } from '../components/flow/FlowParts';
 import { useActiveFlow, useIssues, useScenario } from '../state/computed';
 import { useSession } from '../state/store';
@@ -13,6 +13,7 @@ import { duration, money, timeOf } from '../lib/format';
 import { CUSTODY_LABEL, STATUS_LABEL, evidenceStatus } from '../engine/evidence';
 import type { ItemResult, RunResult, Scenario, SimEvent } from '../engine/types';
 import { takePendingRun } from './runIntent';
+import { OPEN_CASE_LABEL, isOpenCase } from '../engine/outcome';
 
 const SPEEDS = { '1': 620, '2': 320, '4': 140 } as const;
 type Speed = keyof typeof SPEEDS;
@@ -32,14 +33,15 @@ export function outcomeTone(r: ItemResult): 'good' | 'bad' | 'warn' | 'neutral' 
   if (r.status === 'error') return 'bad';
   if (r.decision === 'approved') return 'good';
   if (r.decision === 'rejected') return 'warn';
-  return 'neutral';
+  // Terminó sin error, pero nadie aprobó ni rechazó: el caso quedó abierto.
+  return isOpenCase(r) ? 'bad' : 'neutral';
 }
 
 export function outcomeLabel(sc: Scenario, r: ItemResult): string {
   if (r.status === 'error') return 'Error no gestionado';
   if (r.decision === 'approved') return sc.outcomeLabels.approved;
   if (r.decision === 'rejected') return sc.outcomeLabels.rejected;
-  return 'Sin resultado';
+  return isOpenCase(r) ? OPEN_CASE_LABEL : 'Sin resultado';
 }
 
 export function Execution() {
@@ -52,13 +54,22 @@ export function Execution() {
 
 function ExecutionInner() {
   const sc = useScenario();
-  const { flow, version } = useActiveFlow();
+  const { version } = useActiveFlow();
+  const flowV1 = useSession((s) => s.flowV1);
+  const flowV2 = useSession((s) => s.flowV2);
+  const ranV1 = useSession((s) => s.ranV1Hash);
+  const ranV2 = useSession((s) => s.ranV2Hash);
+  // Después del incidente se puede volver a ver la versión 1 (congelada) junto a la versión 2
+  const [viewVersion, setViewVersion] = useState<1 | 2>(version);
+  useEffect(() => setViewVersion(version), [version]);
+  const flow = viewVersion === 1 ? flowV1 : flowV2 ?? flowV1;
+  const bothRan = !!flowV1 && !!flowV2 && ranV1 === flowHash(flowV1) && ranV2 === flowHash(flowV2);
   const issues = useIssues(flow, sc);
   const markRun = useSession((s) => s.markRun);
   const setStage = useSession((s) => s.setStage);
   const v1Frozen = useSession((s) => s.v1Frozen);
   const incident = useSession((s) => s.incident);
-  const ranHash = useSession((s) => (s.v1Frozen ? s.ranV2Hash : s.ranV1Hash));
+  const ranHash = viewVersion === 2 ? ranV2 : ranV1;
   const startIncident = useSession((s) => s.startIncident);
   const rf = useReactFlow();
 
@@ -71,6 +82,7 @@ function ExecutionInner() {
   const [selEvent, setSelEvent] = useState<SimEvent | null>(null);
   const [selItem, setSelItem] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
+  const [confirmProd, setConfirmProd] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -102,6 +114,21 @@ function ExecutionInner() {
     [flow, sc, errors.length],
   );
 
+  // Al cambiar de versión, se muestra su ejecución completa (sin animación) para comparar
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return; }
+    if (!flow || !sc) return;
+    const r = simulate(flow, sc);
+    setRun(r);
+    setScope(null);
+    setSelEvent(null);
+    setSelItem(null);
+    setStep(r.items.flatMap((x) => x.events).length);
+    setPlaying(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewVersion]);
+
   // Ejecución pedida desde el editor
   useEffect(() => {
     const p = takePendingRun();
@@ -127,7 +154,8 @@ function ExecutionInner() {
 
   // Al terminar: registrar la ejecución
   useEffect(() => {
-    if (done && run && flow) markRun(version, hash, scope === null);
+    // Repetir la versión 1 congelada no cambia nada: solo se registra la ejecución de la versión activa.
+    if (done && run && flow && viewVersion === version) markRun(version, hash, scope === null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -234,6 +262,9 @@ function ExecutionInner() {
       <div className="ex-grid">
         <aside className="ex-queue" aria-label="Casos de prueba">
           <div className="ex-controls">
+            {v1Frozen && (
+              <VersionSwitch compact value={viewVersion} onChange={setViewVersion} canSwitch={bothRan} hint={bothRan ? undefined : viewVersion === 2 ? 'Ejecuten la versión 2 para poder compararla con la versión 1.' : undefined} />
+            )}
             <button className="btn btn-primary" onClick={() => start()} disabled={!!errors.length || playing}>
               <Play size={15} /> {run && scope === null ? 'Ejecutar de nuevo' : 'Ejecutar todos los casos'}
             </button>
@@ -340,15 +371,19 @@ function ExecutionInner() {
               <div className="ex-done-actions">
                 <button className="btn" onClick={() => navigate('/evidencias')}><FileSearch size={15} /> Ver evidencias</button>
                 <button className="btn" onClick={() => navigate('/editor')}><Pencil size={15} /> Ajustar el flujo</button>
-                {version === 1 && incident.unlocked && scope === null && (
-                  <button className="btn btn-primary" onClick={() => {
-                    if (window.confirm('¿Pasar la versión 1 a producción? Desde ese momento queda congelada: el grupo enfrentará el incidente con lo que este flujo conservó.')) {
-                      startIncident();
-                      navigate('/incidente');
-                    }
-                  }}>
+                {version === 1 && incident.unlocked && scope === null && !confirmProd && (
+                  <button className="btn btn-primary" onClick={() => setConfirmProd(true)}>
                     Pasar a producción <ArrowRight size={15} />
                   </button>
+                )}
+                {version === 1 && confirmProd && (
+                  <div className="ex-confirm" role="alert">
+                    <p>Desde ese momento la versión 1 queda congelada: el grupo enfrentará el incidente con lo que este flujo conservó.</p>
+                    <div>
+                      <button className="btn btn-sm" onClick={() => setConfirmProd(false)}>Seguir ajustando</button>
+                      <button className="btn btn-sm btn-primary" onClick={() => { startIncident(); navigate('/incidente'); }}>Pasar a producción</button>
+                    </div>
+                  </div>
                 )}
                 {version === 2 && (
                   <button className="btn btn-primary" onClick={() => navigate('/incidente')}>Comparar con la versión 1</button>

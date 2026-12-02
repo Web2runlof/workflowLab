@@ -1310,9 +1310,13 @@
   "title": "Queja por solicitud mal direccionada",
   "targetItem": "TC-03",
   "daysLater": 91,
-  "framingFailure": "Hernando Ospina presentó una queja: su solicitud sobre el semáforo frente al colegio estuvo 31 días en Hacienda y nunca llegó a Movilidad. La Personería pide explicar cómo se clasificó y quién lo validó.",
-  "framingSuccess": "En una revisión de rutina, la Personería seleccionó la solicitud de Hernando Ospina para verificar cómo clasifica la alcaldía las solicitudes con apoyo de IA.",
-  "framingError": "La solicitud de Hernando Ospina nunca llegó a una dependencia: el trámite se detuvo sin que nadie lo notara. La Personería pide explicar qué pasó.",
+  "framing": {
+   "wrong": "Hernando Ospina presentó una queja: recibió una solicitud de aclaración o una acumulación sobre una petición que era clara, y su solicitud sobre el semáforo frente al colegio nunca llegó a Movilidad. La Personería pide explicar cómo se decidió y quién lo validó.",
+   "wrongDetail": "Hernando Ospina presentó una queja: su solicitud sobre el semáforo frente al colegio fue asignada a {detalle} y nunca llegó a Movilidad. La Personería pide explicar cómo se clasificó y quién lo validó.",
+   "open": "La solicitud de Hernando Ospina sobre el semáforo frente al colegio quedó sin trámite: no se asignó a ninguna dependencia ni se le pidió aclaración. La Personería pide explicar qué pasó.",
+   "error": "La solicitud de Hernando Ospina nunca llegó a una dependencia: el trámite se detuvo por un error técnico que nadie gestionó. La Personería pide explicar qué pasó.",
+   "success": "En una revisión de rutina, la Personería seleccionó la solicitud de Hernando Ospina para verificar cómo clasifica la alcaldía las solicitudes con apoyo de IA."
+  },
   "request": "Reconstruya el trámite de la solicitud de Hernando Ospina recibida por chat el 3 de noviembre de 2026: qué información usó la automatización, qué regla determinó la dependencia y en qué versión, quién o qué sistema tomó la decisión y cuándo, y si existen evidencias suficientes para responder a la Personería.",
   "requester": "Personería Municipal · Requerimiento PM-2027-022",
   "ruleChange": {

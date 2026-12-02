@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Logo } from '../components/ui';
-import { useSession } from '../state/store';
+import { STAGES, useSession } from '../state/store';
 import { navigate } from '../lib/router';
 
 const GLOSSARY: Array<{ family: string; items: Array<[string, string]> }> = [
@@ -49,12 +49,16 @@ const REFS = [
 ];
 
 export function References() {
-  const hasSession = useSession((s) => !!s.caseId);
+  const hasSession = useSession((s) => !!s.group && !!s.caseId && !!s.flowV1);
+  const stage = useSession((s) => s.stage);
+  // «Volver» lleva a la etapa actual de la sesión (o a la portada si no hay sesión), no al historial del navegador.
+  const back = hasSession ? STAGES.find((x) => x.id === stage)?.route ?? '/caso' : '/';
+  const backLabel = hasSession ? `Volver a «${STAGES.find((x) => x.id === stage)?.label ?? 'la actividad'}»` : 'Volver al inicio';
   return (
     <div className="refs">
       <header className="refs-top wrap">
         <Logo />
-        <button className="btn btn-ghost" onClick={() => (hasSession ? window.history.back() : navigate('/'))}><ArrowLeft size={15} /> Volver</button>
+        <button className="btn btn-ghost" onClick={() => navigate(back)}><ArrowLeft size={15} /> {backLabel}</button>
       </header>
       <main className="wrap refs-main">
         <h1>Fundamentos y referencias</h1>

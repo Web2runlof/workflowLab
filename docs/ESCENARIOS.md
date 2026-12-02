@@ -1,6 +1,8 @@
 # Escenarios de FLOWLAB
 
-Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las organizaciones, personas y datos son ficticios.
+Documento generado a partir de los archivos JSON de `src/data/scenarios/` y del motor (`ruleCoverage`, `incidentVariants`). Las organizaciones, personas y datos son ficticios.
+
+> Este documento contiene las soluciones y los resultados esperados. No se publica en GitHub Pages (ver README).
 
 ## Caso 01 · Gestión financiera: Facturas de proveedores
 
@@ -41,17 +43,40 @@ Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las o
 | TC-03 | Diferencias en los valores | Proveedor tecnológico · XML | Devuelta o anulada | No | El valor facturado supera en $540.000 la orden de compra: se devuelve al proveedor para nota crédito. |
 | TC-04 | Factura duplicada | Correo · PDF escaneado | Devuelta o anulada (Anular por duplicidad) | No | Es la misma factura FE-2026-00467 ya tramitada en XML: debe anularse por duplicidad. |
 | TC-05 | Información ilegible | Correo · PDF escaneado | Devuelta o anulada (Devolver al proveedor con motivo) | Sí | La imagen no permite leer número, NIT ni valor: se solicita al proveedor un documento legible. |
-| TC-06 | Ausencia de orden de compra | Proveedor tecnológico · XML | Devuelta o anulada (Devolver al proveedor con motivo) | No | No hay orden de compra ni recepción asociadas: se devuelve al proveedor. |
+| TC-06 | Orden de compra aprobada, sin recepción registrada | Proveedor tecnológico · XML | Devuelta o anulada (Devolver al proveedor con motivo) | No | La orden de compra está aprobada y el valor coincide, pero no hay entrada de almacén ni recibo a satisfacción: se devuelve al proveedor hasta que se registre la recepción (R-04). |
+
+### Qué regla prueba cada caso
+
+Chequeos que fallan según los datos reales del caso (sin errores de lectura) y si la regla es decisiva: al quitar de la solución de referencia el paso que la evalúa, el caso termina con otro resultado.
+
+| Caso | Chequeos que fallan | Regla decisiva en la solución |
+|---|---|---|
+| TC-01 | Ninguno | — |
+| TC-02 | Ninguno | Ninguna: decide la revisión humana |
+| TC-03 | R-02 · Valor coincide con la orden de compra (aislada) | R-02 |
+| TC-04 | R-03 · Mismo proveedor y número ya tramitado (aislada) | R-03 |
+| TC-05 | R-02 · Valor coincide con la orden de compra; Campos obligatorios completos | Ninguna: decide la revisión humana |
+| TC-06 | R-04 · Recepción registrada en almacén (aislada) | R-04 |
+
+**Advertencia de cobertura.** R-01 (orden de compra existe en el ERP): ningún caso la hace fallar por sí sola. La prueba automática lo informa como advertencia.
+
+**Ajuste de diciembre de 2026.** Antes, TC-06 no tenía orden de compra ni recepción, de modo que R-04 (recepción conforme) nunca decidía nada aunque el problema del caso la menciona expresamente («se han pagado facturas sin recepción de mercancía»). Ahora TC-06 tiene orden de compra aprobada y valor conforme, pero no tiene entrada de almacén ni recibo a satisfacción: solo R-04 lo detiene. La solución de referencia evalúa R-04 después de R-02. Con seis casos de prueba no es posible aislar a la vez R-01, R-02, R-03 y R-04 sin perder una de las situaciones del enunciado (factura correcta, lectura OCR equivocada, ilegible): R-01 sigue evaluándose, pero ya no es decisiva. Si se quiere aislarla también, la opción es agregar un séptimo caso «factura sin orden de compra».
 
 ### Incidente crítico
 
-**INC-2027-0142 · Pago duplicado** sobre `TC-04`, 92 días después de la puesta en producción.
+**INC-2027-0142 · Pago duplicado** sobre `TC-04`, 92 días después de la puesta en producción. El relato depende de lo que hizo la versión 1 con ese caso:
 
-- Si el flujo falló: La conciliación bancaria de enero muestra dos pagos de $8.450.000 a Suministros Técnicos del Norte por la misma factura, FE-2026-00467. La revisoría fiscal exige explicar cómo ocurrió.
-- Si el flujo acertó: Suministros Técnicos del Norte afirma que una de sus facturas fue «rechazada sin justificación» y amenaza con suspender despachos. La revisoría fiscal pide demostrar qué se decidió y por qué.
-- Si el caso se detuvo por un error: Suministros Técnicos del Norte reclama que una factura que envió por correo «desapareció»: nunca fue pagada ni rechazada y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella.
+| Variante | Condición | Relato |
+|---|---|---|
+| critical | La versión 1 aprueba TC-04, que debía terminar en «Devuelta o anulada · anular por duplicidad». | La conciliación bancaria de enero muestra dos pagos de $8.450.000 a Suministros Técnicos del Norte por la misma factura, FE-2026-00467. La revisoría fiscal exige explicar cómo ocurrió. |
+| wrong | La versión 1 rechaza TC-04, pero con un cierre distinto de «anular por duplicidad». | Suministros Técnicos del Norte reclama que su factura FE-2026-00467, reenviada por correo, le fue devuelta para corregir datos que estaban bien, en vez de anularse por duplicidad. La revisoría fiscal pide demostrar qué se decidió y por qué. |
+| open | La versión 1 termina TC-04 sin aprobarlo ni rechazarlo (sin resultado · caso abierto). | Suministros Técnicos del Norte reclama que la factura FE-2026-00467 que reenvió por correo quedó sin trámite: no se pagó, no se anuló ni se devolvió, y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella. |
+| error (flujo inicial) | La versión 1 se detiene en TC-04 por un error no gestionado. | Suministros Técnicos del Norte reclama que una factura que envió por correo «desapareció»: nunca fue pagada ni rechazada y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella. |
+| success (solución de referencia) | La versión 1 da el resultado esperado en TC-04: la auditoría pide demostrarlo. | Suministros Técnicos del Norte afirma que una de sus facturas fue «rechazada sin justificación» y amenaza con suspender despachos. La revisoría fiscal pide demostrar qué se decidió y por qué. |
+
 - Cambio de regla posterior: R-03 v1.0 → v1.1 (2026-12-15). Desde el 15 de diciembre, la regla de duplicidad compara también valor y fecha, no solo número y proveedor.
-- Evidencias exigidas por la auditoría: original, metadata, decisions, events, expediente.
+- Evidencias exigidas por la auditoría: documento original, metadatos mínimos, registro de decisiones, bitácora de ejecución, vínculo con expediente.
+- Descripción del documento objetivo: El PDF escaneado de la factura FE-2026-00467 recibido por correo y los datos que extrajo el OCR (confianza simulada del 93 %).
 
 ### Preguntas de discusión
 
@@ -100,15 +125,36 @@ Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las o
 | TC-05 | Datos personales de acceso restringido | Portal · PDF | Vinculado en nómina | No | Cumple los requisitos. El anexo de historia clínica debe quedar con acceso reservado y no circular por correo. |
 | TC-06 | Documentación completa (formatos distintos) | Portal · PDF | Vinculado en nómina | No | Es la misma identidad escrita con y sin puntos. Normalizar evita un rechazo falso. |
 
+### Qué regla prueba cada caso
+
+Chequeos que fallan según los datos reales del caso (sin errores de lectura) y si la regla es decisiva: al quitar de la solución de referencia el paso que la evalúa, el caso termina con otro resultado.
+
+| Caso | Chequeos que fallan | Regla decisiva en la solución |
+|---|---|---|
+| TC-01 | Ninguno | — |
+| TC-02 | R-02 · Certificaciones vigentes (aislada) | R-02 |
+| TC-03 | R-01 · Documentos obligatorios completos (aislada) | Ninguna: decide la revisión humana |
+| TC-04 | R-03 · Identidad coherente entre documentos (aislada) | R-03 |
+| TC-05 | Ninguno | — |
+| TC-06 | Ninguno | — |
+
+**Advertencia de cobertura.** R-01 (documentos obligatorios completos): falla aislada en TC-03, pero ese caso lo resuelve la revisión humana. La prueba automática lo informa como advertencia.
+
 ### Incidente crítico
 
-**INC-2027-0207 · Acceso indebido a documentos** sobre `TC-05`, 95 días después de la puesta en producción.
+**INC-2027-0207 · Acceso indebido a documentos** sobre `TC-05`, 95 días después de la puesta en producción. El relato depende de lo que hizo la versión 1 con ese caso:
 
-- Si el flujo falló: Diana Castaño presentó una queja: un compañero de nómina comentó detalles de su historia clínica. La oficina de protección de datos personales debe establecer quién accedió al anexo y con qué autorización.
-- Si el flujo acertó: Diana Castaño, como titular de los datos, pide saber quién ha consultado su concepto médico y el anexo de historia clínica. La oficina de protección de datos personales debe responder con evidencias.
-- Si el caso se detuvo por un error: La vinculación de Diana Castaño quedó detenida sin explicación y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias.
+| Variante | Condición | Relato |
+|---|---|---|
+| wrong | La versión 1 rechaza o devuelve TC-05, que debía terminar en «Vinculado en nómina». | Diana Castaño reclama que su vinculación fue devuelta para subsanar documentos que estaban completos, y teme que mientras tanto su historia clínica haya circulado entre áreas. La oficina de protección de datos personales debe responder con evidencias. |
+| open | La versión 1 termina TC-05 sin aprobarlo ni rechazarlo (sin resultado · caso abierto). | La vinculación de Diana Castaño nunca terminó: no fue vinculada ni se le pidió subsanar nada, y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias. |
+| error | La versión 1 se detiene en TC-05 por un error no gestionado. | La vinculación de Diana Castaño quedó detenida sin explicación y ella cree que su historia clínica circuló entre áreas. La oficina de protección de datos personales debe responder con evidencias. |
+| exposure (flujo inicial) | La versión 1 da el resultado esperado en TC-05, pero el documento reservado queda sin el control de acceso exigido. | Diana Castaño presentó una queja: un compañero de nómina comentó detalles de su historia clínica. La oficina de protección de datos personales debe establecer quién accedió al anexo y con qué autorización. |
+| success (solución de referencia) | La versión 1 da el resultado esperado en TC-05: la auditoría pide demostrarlo. | Diana Castaño, como titular de los datos, pide saber quién ha consultado su concepto médico y el anexo de historia clínica. La oficina de protección de datos personales debe responder con evidencias. |
+
 - Cambio de regla posterior: R-04 v1.0 → v1.1 (2027-01-12). Desde enero, el anexo de historia clínica se devuelve a la titular y no se conserva en la historia laboral.
-- Evidencias exigidas por la auditoría: original, metadata, decisions, access, expediente.
+- Evidencias exigidas por la auditoría: documento original, metadatos mínimos, registro de decisiones, control de acceso, vínculo con expediente.
+- Descripción del documento objetivo: El formulario de vinculación y los soportes cargados en el portal, incluido el concepto médico con el anexo de historia clínica.
 
 ### Preguntas de discusión
 
@@ -157,15 +203,35 @@ Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las o
 | TC-05 | Error de integración con el sistema académico | Portal · PDF | Matrícula registrada | No | Cumple todos los requisitos. Campus SIS no respondió al registrar: la matrícula debe quedar en cola de reintento y la excepción registrada. |
 | TC-06 | Requisitos completos (documento escaneado) | Portal · escaneo | Matrícula registrada | No | Cumple los requisitos. El diploma escaneado se lee con OCR antes de clasificar los documentos. |
 
+### Qué regla prueba cada caso
+
+Chequeos que fallan según los datos reales del caso (sin errores de lectura) y si la regla es decisiva: al quitar de la solución de referencia el paso que la evalúa, el caso termina con otro resultado.
+
+| Caso | Chequeos que fallan | Regla decisiva en la solución |
+|---|---|---|
+| TC-01 | Ninguno | — |
+| TC-02 | R-01 · Pago confirmado por la pasarela (aislada) | R-01 |
+| TC-03 | R-03 · Inscripción coherente con la historia académica (aislada) | R-03 |
+| TC-04 | R-02 · Documentos obligatorios completos (aislada) | R-02 |
+| TC-05 | Ninguno | — |
+| TC-06 | Ninguno | — |
+
+**Cobertura.** Todas las reglas evaluadas son decisivas en al menos un caso.
+
 ### Incidente crítico
 
-**INC-2027-0118 · Error de integración y pérdida de registros** sobre `TC-05`, 90 días después de la puesta en producción.
+**INC-2027-0118 · Error de integración y pérdida de registros** sobre `TC-05`, 90 días después de la puesta en producción. El relato depende de lo que hizo la versión 1 con ese caso:
 
-- Si el flujo falló: Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud fue devuelta y perdió el cupo en dos asignaturas. Presentó un derecho de petición y la Secretaría General debe responder con soportes.
-- Si el flujo acertó: Juan Esteban Ruiz afirma que su matrícula quedó registrada tarde y que por eso perdió cupo en dos asignaturas. La Secretaría General debe demostrar qué ocurrió el día de la matrícula.
-- Si el caso se detuvo por un error: Juan Esteban Ruiz pagó su matrícula, pero no aparece matriculado en Campus SIS y nadie fue alertado del error. Presentó un derecho de petición y la Secretaría General debe responder con soportes.
+| Variante | Condición | Relato |
+|---|---|---|
+| wrong | La versión 1 rechaza o devuelve TC-05, que debía terminar en «Matrícula registrada». | Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud fue devuelta y perdió el cupo en dos asignaturas. Presentó un derecho de petición y la Secretaría General debe responder con soportes. |
+| open | La versión 1 termina TC-05 sin aprobarlo ni rechazarlo (sin resultado · caso abierto). | Juan Esteban Ruiz pagó y cumplía los requisitos, pero su solicitud quedó sin trámite: no fue matriculado ni devuelto, y nadie le avisó. Presentó un derecho de petición y la Secretaría General debe responder con soportes. |
+| error (flujo inicial) | La versión 1 se detiene en TC-05 por un error no gestionado. | Juan Esteban Ruiz pagó su matrícula, pero no aparece matriculado en Campus SIS y nadie fue alertado del error. Presentó un derecho de petición y la Secretaría General debe responder con soportes. |
+| success (solución de referencia) | La versión 1 da el resultado esperado en TC-05: la auditoría pide demostrarlo. | Juan Esteban Ruiz afirma que su matrícula quedó registrada tarde y que por eso perdió cupo en dos asignaturas. La Secretaría General debe demostrar qué ocurrió el día de la matrícula. |
+
 - Cambio de regla posterior: R-01 v1.0 → v1.1 (2027-01-20). Desde enero, los pagos PSE se consideran confirmados solo cuando el banco notifica el estado final.
-- Evidencias exigidas por la auditoría: original, events, exceptions, decisions, expediente.
+- Evidencias exigidas por la auditoría: documento original, bitácora de ejecución, registro de excepciones, registro de decisiones, vínculo con expediente.
+- Descripción del documento objetivo: La solicitud del portal, los documentos cargados, la confirmación de la pasarela (PSE-88213) y la historia académica de Campus SIS.
 
 ### Preguntas de discusión
 
@@ -215,15 +281,36 @@ Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las o
 | TC-05 | Ausencia de evidencias de cumplimiento | Portal · PDF | Devuelto o escalado (Devolver al contratista para ajuste) | Sí | El modelo clasificó una plantilla en blanco como soporte (71 %). La revisión humana detecta que no hay evidencias y devuelve el trámite. |
 | TC-06 | Error del sistema financiero | Portal · PDF | Orden de pago generada | No | Cumple todo, pero el sistema financiero está en cierre contable: la orden debe quedar en cola diferida y la excepción registrada. |
 
+### Qué regla prueba cada caso
+
+Chequeos que fallan según los datos reales del caso (sin errores de lectura) y si la regla es decisiva: al quitar de la solución de referencia el paso que la evalúa, el caso termina con otro resultado.
+
+| Caso | Chequeos que fallan | Regla decisiva en la solución |
+|---|---|---|
+| TC-01 | Ninguno | — |
+| TC-02 | R-01 · Entregable dentro del plazo (aislada) | R-01 |
+| TC-03 | R-02 · Informe aprobado por el supervisor designado (aislada) | R-02 |
+| TC-04 | R-03 · Valor cobrado conforme al contrato (aislada) | R-03 |
+| TC-05 | R-04 · Soportes de cumplimiento adjuntos (aislada) | Ninguna: decide la revisión humana |
+| TC-06 | Ninguno | — |
+
+**Advertencia de cobertura.** R-04 (soportes de cumplimiento adjuntos): falla aislada en TC-05, pero ese caso lo resuelve la revisión humana. La prueba automática lo informa como advertencia.
+
 ### Incidente crítico
 
-**INC-2027-0176 · Aprobación sin intervención del responsable autorizado** sobre `TC-03`, 94 días después de la puesta en producción.
+**INC-2027-0176 · Aprobación sin intervención del responsable autorizado** sobre `TC-03`, 94 días después de la puesta en producción. El relato depende de lo que hizo la versión 1 con ese caso:
 
-- Si el flujo falló: El órgano de control encontró que la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se pagó sin aprobación del supervisor designado. Pide establecer quién autorizó el pago y con qué soporte.
-- Si el flujo acertó: La contratista Carolina Vásquez Toro reclama que su pago de noviembre fue retenido sin explicación. En una auditoría de rutina, el órgano de control pide demostrar por qué no se pagó.
-- Si el caso se detuvo por un error: La cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 quedó sin trámite: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido.
+| Variante | Condición | Relato |
+|---|---|---|
+| critical (flujo inicial) | La versión 1 aprueba TC-03, que debía terminar en «Devuelto o escalado · devolver al contratista para ajuste». | El órgano de control encontró que la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se pagó sin aprobación del supervisor designado. Pide establecer quién autorizó el pago y con qué soporte. |
+| wrong | La versión 1 rechaza TC-03, pero con un cierre distinto de «devolver al contratista para ajuste». | La contratista Carolina Vásquez Toro reclama que su pago se escaló al ordenador del gasto sin una razón documentada, en vez de devolvérsele la cuenta de cobro para ajuste. El órgano de control pide demostrar por qué se tomó esa decisión. |
+| open | La versión 1 termina TC-03 sin aprobarlo ni rechazarlo (sin resultado · caso abierto). | La cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 quedó sin trámite: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido. |
+| error | La versión 1 se detiene en TC-03 por un error no gestionado. | El trámite de la cuenta de cobro N.º 9 del contrato IMSR-PS-2026-095 se detuvo por una falla técnica que nadie gestionó: ni se pagó ni se devolvió, y la contratista reclama. El órgano de control pide reconstruir lo ocurrido. |
+| success (solución de referencia) | La versión 1 da el resultado esperado en TC-03: la auditoría pide demostrarlo. | La contratista Carolina Vásquez Toro reclama que su pago de noviembre fue retenido sin explicación. En una auditoría de rutina, el órgano de control pide demostrar por qué no se pagó. |
+
 - Cambio de regla posterior: R-02 v1.0 → v1.1 (2027-01-15). Desde enero, la aprobación del supervisor debe registrarse con firma electrónica en ContratOS.
-- Evidencias exigidas por la auditoría: original, metadata, decisions, events, expediente.
+- Evidencias exigidas por la auditoría: documento original, metadatos mínimos, registro de decisiones, bitácora de ejecución, vínculo con expediente.
+- Descripción del documento objetivo: El informe de actividades y la cuenta de cobro cargados en el portal, y el estado de aprobación consultado en ContratOS.
 
 ### Preguntas de discusión
 
@@ -272,15 +359,36 @@ Documento generado a partir de los archivos JSON de `src/data/scenarios/`. Las o
 | TC-05 | Solicitud con información reservada | Ventanilla · carta escaneada | Asignada a la dependencia (Control interno disciplinario) | No | Denuncia clara: se asigna a Control interno disciplinario con acceso reservado. No debe pasar por revisores sin autorización. |
 | TC-06 | Carta radicada en ventanilla | Ventanilla · carta escaneada | Asignada a la dependencia (Hacienda) | No | Carta escaneada: se lee con OCR, se clasifica en Hacienda y se asigna. |
 
+### Qué regla prueba cada caso
+
+Chequeos que fallan según los datos reales del caso (sin errores de lectura) y si la regla es decisiva: al quitar de la solución de referencia el paso que la evalúa, el caso termina con otro resultado.
+
+| Caso | Chequeos que fallan | Regla decisiva en la solución |
+|---|---|---|
+| TC-01 | Ninguno | — |
+| TC-02 | R-05 · La solicitud es comprensible (aislada) | Ninguna: decide la revisión humana |
+| TC-03 | Ninguno | Ninguna: decide la revisión humana |
+| TC-04 | R-03 · Misma persona y mismo asunto ya radicado (aislada) | R-03 |
+| TC-05 | Ninguno | — |
+| TC-06 | Ninguno | — |
+
+**Advertencia de cobertura.** R-05 (la solicitud es comprensible): falla aislada en TC-02, pero ese caso lo resuelve la revisión humana. La prueba automática lo informa como advertencia.
+
 ### Incidente crítico
 
-**INC-2027-0231 · Decisión incorrecta de clasificación** sobre `TC-03`, 91 días después de la puesta en producción.
+**INC-2027-0231 · Decisión incorrecta de clasificación** sobre `TC-03`, 91 días después de la puesta en producción. El relato depende de lo que hizo la versión 1 con ese caso:
 
-- Si el flujo falló: Hernando Ospina presentó una queja: su solicitud sobre el semáforo frente al colegio estuvo 31 días en Hacienda y nunca llegó a Movilidad. La Personería pide explicar cómo se clasificó y quién lo validó.
-- Si el flujo acertó: En una revisión de rutina, la Personería seleccionó la solicitud de Hernando Ospina para verificar cómo clasifica la alcaldía las solicitudes con apoyo de IA.
-- Si el caso se detuvo por un error: La solicitud de Hernando Ospina nunca llegó a una dependencia: el trámite se detuvo sin que nadie lo notara. La Personería pide explicar qué pasó.
+| Variante | Condición | Relato |
+|---|---|---|
+| wrong | La versión 1 rechaza o devuelve TC-03, que debía terminar en «Asignada a la dependencia». | Hernando Ospina presentó una queja: recibió una solicitud de aclaración o una acumulación sobre una petición que era clara, y su solicitud sobre el semáforo frente al colegio nunca llegó a Movilidad. La Personería pide explicar cómo se decidió y quién lo validó. |
+| wrongDetail (flujo inicial) | La versión 1 aprueba TC-03, pero lo asigna a un destino distinto de «Movilidad». | Hernando Ospina presentó una queja: su solicitud sobre el semáforo frente al colegio fue asignada a {detalle} y nunca llegó a Movilidad. La Personería pide explicar cómo se clasificó y quién lo validó. |
+| open | La versión 1 termina TC-03 sin aprobarlo ni rechazarlo (sin resultado · caso abierto). | La solicitud de Hernando Ospina sobre el semáforo frente al colegio quedó sin trámite: no se asignó a ninguna dependencia ni se le pidió aclaración. La Personería pide explicar qué pasó. |
+| error | La versión 1 se detiene en TC-03 por un error no gestionado. | La solicitud de Hernando Ospina nunca llegó a una dependencia: el trámite se detuvo por un error técnico que nadie gestionó. La Personería pide explicar qué pasó. |
+| success (solución de referencia) | La versión 1 da el resultado esperado en TC-03: la auditoría pide demostrarlo. | En una revisión de rutina, la Personería seleccionó la solicitud de Hernando Ospina para verificar cómo clasifica la alcaldía las solicitudes con apoyo de IA. |
+
 - Cambio de regla posterior: R-02 v1.0 → v1.1 (2027-01-10). Desde enero, las solicitudes que mencionan obras con cobro de valorización se asignan primero a Planeación.
-- Evidencias exigidas por la auditoría: original, metadata, decisions, events, expediente.
+- Evidencias exigidas por la auditoría: documento original, metadatos mínimos, registro de decisiones, bitácora de ejecución, vínculo con expediente.
+- Descripción del documento objetivo: El texto de la solicitud recibida por chat y el resultado de la clasificación automática con su confianza simulada.
 
 ### Preguntas de discusión
 

@@ -6,12 +6,12 @@ import { flowHash } from '../engine/simulate';
 
 export type StageId = 'brief' | 'design' | 'run' | 'incident' | 'social';
 
-export const STAGES: Array<{ id: StageId; label: string; minutes: number; route: string; produces: string }> = [
-  { id: 'brief', label: 'Comprender el caso', minutes: 3, route: '/caso', produces: 'Lectura del contexto, reglas, sistemas y riesgos' },
-  { id: 'design', label: 'Diseñar la automatización', minutes: 9, route: '/editor', produces: 'Un flujo completo a partir del flujo inicial' },
-  { id: 'run', label: 'Ejecutar y analizar', minutes: 6, route: '/ejecucion', produces: 'Resultados de seis casos de prueba y sus evidencias' },
-  { id: 'incident', label: 'Resolver el incidente', minutes: 7, route: '/incidente', produces: 'Una reconstrucción auditada y la versión 2 del flujo' },
-  { id: 'social', label: 'Socializar', minutes: 5, route: '/resultados', produces: 'Diagnóstico, informe y presentación de un minuto' },
+export const STAGES: Array<{ id: StageId; short: string; label: string; minutes: number; route: string; produces: string }> = [
+  { id: 'brief', short: 'Caso', label: 'Comprender el caso', minutes: 3, route: '/caso', produces: 'Lectura del contexto, reglas, sistemas y riesgos' },
+  { id: 'design', short: 'Diseño', label: 'Diseñar la automatización', minutes: 9, route: '/editor', produces: 'Un flujo completo a partir del flujo inicial' },
+  { id: 'run', short: 'Ejecución', label: 'Ejecutar y analizar', minutes: 6, route: '/ejecucion', produces: 'Resultados de seis casos de prueba y sus evidencias' },
+  { id: 'incident', short: 'Incidente', label: 'Resolver el incidente', minutes: 7, route: '/incidente', produces: 'Una reconstrucción auditada y la versión 2 del flujo' },
+  { id: 'social', short: 'Socializar', label: 'Socializar', minutes: 5, route: '/resultados', produces: 'Diagnóstico, informe y presentación de un minuto' },
 ];
 
 export interface IncidentState {
@@ -121,6 +121,9 @@ export const useSession = create<Store>()(
       reset: () => set({ ...emptySession(), history: { past: [], future: [] } }),
       setStage: (s) => {
         const st = get();
+        // La etapa activa solo avanza: revisitar una etapa anterior no la reabre ni reinicia su cronómetro.
+        const order: StageId[] = STAGES.map((x) => x.id);
+        if (order.indexOf(s) < order.indexOf(st.stage)) return;
         set({ stage: s, stageStarted: st.stageStarted[s] ? st.stageStarted : { ...st.stageStarted, [s]: Date.now() }, updatedAt: new Date().toISOString() });
       },
       togglePause: () => {

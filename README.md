@@ -36,7 +36,11 @@ Detalle completo en [docs/ESCENARIOS.md](docs/ESCENARIOS.md).
 
 ## Modo docente
 
-Abra `?mode=instructor`. Permite consultar los cinco escenarios y sus resultados esperados, copiar los enlaces de asignación, ver las reglas de evaluación y una posible solución de cada caso, importar los JSON exportados por los grupos (la clasificación se recalcula con el motor), consultar las preguntas de discusión y abrir o reiniciar una demostración. No requiere autenticación ni se presenta como área protegida.
+Abra `?mode=instructor` y escriba la clave del docente (también puede entrar directo con `?mode=instructor&k=<clave>`; la clave se quita de la barra de direcciones). La clave se recuerda solo mientras la pestaña esté abierta (`sessionStorage`) y el botón «Cerrar el modo docente» la olvida. La portada no muestra ningún enlace al modo docente.
+
+Permite consultar los cinco escenarios y sus resultados esperados, todas las variantes del relato del incidente con la condición que activa cada una, copiar los enlaces de asignación, ver las reglas de evaluación y una posible solución de cada caso, importar los JSON exportados por los grupos (la clasificación se recalcula con el motor), consultar las preguntas de discusión y abrir o reiniciar una demostración.
+
+**La clave es solo disuasiva.** FLOWLAB es una aplicación estática: los escenarios, las soluciones y los resultados esperados viajan en el paquete JavaScript que descarga cualquier navegador, y el código guarda solo la huella de la clave. Sirve para que un estudiante no entre por accidente, no para proteger información. Para cambiar la clave, compile con `VITE_INSTRUCTOR_KEY=<nueva clave> npm run build` (o defina esa variable en el flujo de GitHub Actions).
 
 GitHub Pages no tiene servidor: la asignación de casos no es exclusiva entre dispositivos y la coordina el docente. No hay sincronización multiusuario ni rankings globales.
 
@@ -54,7 +58,7 @@ npm run dev        # servidor de desarrollo en http://localhost:5173/dev.html
 ## Compilación y pruebas
 
 ```bash
-npm test           # 50 pruebas del motor (vitest)
+npm test           # pruebas del motor, del incidente, de la cobertura de reglas y del cuadrante (vitest)
 npm run build      # compila a dist/ y actualiza la versión compilada de la raíz
 npm run preview    # sirve dist/ en http://localhost:4173
 ```
@@ -63,10 +67,12 @@ npm run preview    # sirve dist/ en http://localhost:4173
 
 En cada push a `main`, el flujo `.github/workflows/deploy.yml` prueba y compila la aplicación, y deja la versión compilada en dos lugares:
 
-- en la **raíz de `main`** (`index.html`, `assets/`, `brand/`, `favicon.svg`, `.nojekyll`);
-- en la rama **`gh-pages`**.
+- en la **raíz de `main`** (`index.html`, `assets/`, `brand/`, `favicon.svg`);
+- en la rama **`gh-pages`** (solo el contenido de `dist/`).
 
 Por eso el sitio funciona con cualquiera de las dos fuentes de **Settings → Pages → Deploy from a branch**: `main / (root)` o `gh-pages / (root)`. La aplicación queda en `https://web2runlof.github.io/workflowLab/`.
+
+**`docs/` no se publica.** La rama `gh-pages` solo recibe `dist/`. Con la fuente `main / (root)`, GitHub Pages procesa el sitio con Jekyll y `_config.yml` excluye `docs/`, `src/`, `scripts/`, `public/` y los archivos de herramientas; por eso la raíz no lleva `.nojekyll`. Tenga en cuenta que, si el repositorio es público, `docs/ESCENARIOS.md` (con las soluciones) sigue visible en github.com: para ocultarlo del todo, el repositorio debe ser privado o el documento debe guardarse en otro lugar.
 
 Importante: el `index.html` de la raíz es generado; no lo edite. La entrada de desarrollo es `dev.html`, y `npm run build` regenera la raíz con `scripts/publish-root.sh`.
 

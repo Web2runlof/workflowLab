@@ -61,7 +61,14 @@ export function Presentation() {
           <p className="pres-case"><span className="mono">Caso {c.sc.id}</span> {c.sc.area}</p>
           <h1>{cat.label}</h1>
           <p className="pres-sum">{cat.summary}</p>
-          <div className="pres-score"><span className="mono">{pts(r1.total)}</span><small>/100</small></div>
+          <p className="pres-tag">{cat.tagline}</p>
+          <div className="pres-score"><span className="mono">{pts(r1.total)}</span><small>/{s.incident.submitted ? 100 : 90}</small></div>
+          {!s.incident.submitted && (
+            <p className="pres-pending">
+              Incidente pendiente: la dimensión 6 aún no se califica.
+              <button className="btn btn-sm" onClick={() => navigate('/incidente')}>Resolver el incidente</button>
+            </p>
+          )}
         </section>
         <section className="pres-quad">
           <Quadrant points={quadPoints(r1, r2)} dark />
@@ -76,7 +83,7 @@ export function Presentation() {
           </div>
           <div>
             <b>Reconstrucción del incidente</b>
-            <p>{view && s.incident.submitted ? `${qOk} de ${view.questions.length} respuestas sustentadas. ${view.actualGaps.length ? `Faltaba: ${view.actualGaps.map((g) => REQ_LABEL[g].toLowerCase()).join(', ')}.` : 'Sin brechas.'}` : 'Pendiente'}</p>
+            <p>{view && s.incident.submitted ? `${qOk} de ${view.questions.length} respuestas sustentadas. ${view.actualGaps.length ? `Faltaba: ${view.actualGaps.map((g) => REQ_LABEL[g].toLowerCase()).join(', ')}.` : 'Sin brechas.'}` : 'Pendiente: el grupo aún no ha respondido la auditoría.'}</p>
           </div>
           <div>
             <b>Versión 2</b>

@@ -1,0 +1,19 @@
+# GitHub Pages (fuente «main / (root)»): publica solo la aplicación compilada.
+# La documentación de escenarios (docs/), el código fuente y las herramientas no se publican.
+# Si la fuente es la rama gh-pages, este archivo no se usa: esa rama solo contiene dist/.
+exclude:
+  - docs/
+  - src/
+  - scripts/
+  - public/
+  - node_modules/
+  - dist/
+  - dev.html
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - tsconfig.tsbuildinfo
+  - vite.config.ts
+  - README.md
+  - ATTRIBUTIONS.md
+  - LICENSE

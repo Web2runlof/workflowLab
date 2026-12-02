@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Download, FileText, MonitorPlay, CircleCheck, CircleX, Play } from 'lucide-react';
+import { AlertTriangle, Download, FileText, MonitorPlay, CircleCheck, CircleX, Play } from 'lucide-react';
 import { AppBar, exportSession } from '../components/AppBar';
 import { AnimatedNumber, Status } from '../components/ui';
 import { useComputed } from '../state/computed';
@@ -61,7 +61,7 @@ export function Dashboard() {
           </div>
           <div className="dash-hero-score">
             <span className="dash-total mono"><AnimatedNumber value={r1.total} decimals={1} duration={1200} /></span>
-            <span className="dash-total-of">de 100 puntos</span>
+            <span className="dash-total-of">{s.incident.submitted ? 'de 100 puntos' : 'de 90 puntos calificados · incidente pendiente'}</span>
           </div>
           <div className="dash-hero-cat">
             <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.6 }}>{cat.label}</motion.h1>
@@ -76,6 +76,14 @@ export function Dashboard() {
             <button className="btn" onClick={exportSession}><Download size={16} /> Exportar sesión (JSON)</button>
           </div>
         </section>
+
+        {!s.incident.submitted && (
+          <div className="dash-pending" role="status">
+            <AlertTriangle size={18} />
+            <p><b>El incidente aún no se ha respondido.</b> La dimensión 6, «Respuesta al incidente crítico» (10 puntos), está pendiente: todavía no es un cero. La capacidad probatoria se calcula por ahora solo con las evidencias.</p>
+            <button className="btn btn-primary" onClick={() => navigate('/incidente')}>Resolver el incidente</button>
+          </div>
+        )}
 
         <div className="dash-grid">
           <section className="dcard d-quad">
@@ -94,7 +102,7 @@ export function Dashboard() {
                   <header>
                     <span className="mono dims-n">{i + 1}</span>
                     <b>{d.label}</b>
-                    <span className="mono dims-s">{pts(d.score)}<small>/{d.max}</small></span>
+                    {d.pending ? <span className="dims-s dims-pending">Pendiente</span> : <span className="mono dims-s">{pts(d.score)}<small>/{d.max}</small></span>}
                     {r2 && d.id !== 'incident' && <span className={`mono dims-v2 ${r2.dimensions[i].score > d.score ? 'up' : ''}`} title="Versión 2 (proyección)">v2 {pts(r2.dimensions[i].score)}</span>}
                   </header>
                   <span className="dims-bar"><i style={{ width: `${(d.score / d.max) * 100}%` }} /></span>

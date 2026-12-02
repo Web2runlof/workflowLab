@@ -188,9 +188,17 @@ export interface TestItem {
 
 export interface IncidentQuestionDef {
   id: string;
-  kind: 'info' | 'rule' | 'actor' | 'time' | 'access' | 'sufficiency';
+  kind: 'info' | 'rule' | 'actor' | 'time' | 'effect' | 'access' | 'sufficiency';
   prompt: string;
 }
+
+/**
+ * critical: aprobación indebida · wrong: rechazo, destino o cierre equivocado ·
+ * wrongDetail: misma decisión, destino o cierre distinto (opcional; si falta se usa wrong) ·
+ * open: sin resultado · error: error no gestionado · exposure: resultado correcto con el
+ * documento reservado sin protección (opcional) · success: resultado esperado.
+ */
+export type IncidentVariant = 'critical' | 'wrong' | 'wrongDetail' | 'open' | 'error' | 'exposure' | 'success';
 
 export interface IncidentDef {
   code: string;
@@ -198,12 +206,11 @@ export interface IncidentDef {
   title: string;
   targetItem: string;
   daysLater: number;
-  /** Texto cuando el resultado de la operación fue incorrecto. */
-  framingFailure: string;
-  /** Texto cuando el resultado fue correcto, pero debe demostrarse. */
-  framingSuccess: string;
-  /** Texto cuando la operación se detuvo por un error no gestionado. */
-  framingError?: string;
+  /**
+   * Relato del incidente según lo que hizo la versión 1 con el caso objetivo.
+   * Ver incidentVariant() en incident.ts para la condición que activa cada uno.
+   */
+  framing: Partial<Record<IncidentVariant, string>> & { wrong: string; open: string; error: string; success: string };
   request: string;
   requester: string;
   ruleChange?: { ruleId: string; from: string; to: string; date: string; description: string };
@@ -211,10 +218,11 @@ export interface IncidentDef {
   decoyEvidence: ReqId[];
   questions: IncidentQuestionDef[];
   facts: {
+    /** Descripción del documento objetivo. La respuesta de «información usada» se construye con lo que la ejecución realmente usó. */
     info: string;
     infoDistractors: string[];
     actorDistractors: string[];
-    access?: { protected: string; unprotected: string; distractors: string[] };
+    access?: { protected: string; unprotected: string; distractors: string[]; unknownExplanation?: string };
   };
 }
 
@@ -263,7 +271,7 @@ export interface FlowIssue {
   severity: 'error' | 'warning';
   code:
     | 'no-entry' | 'multi-entry' | 'cycle' | 'disconnected' | 'unconfigured'
-    | 'open-output' | 'dead-end' | 'incompatible' | 'empty' | 'entry-incoming';
+    | 'open-output' | 'dead-end' | 'incompatible' | 'empty' | 'entry-incoming' | 'no-closure';
   nodeId?: string;
   title: string;
   hint: string;
@@ -387,6 +395,8 @@ export interface DimensionScore {
   max: number;
   score: number;
   lines: ScoreLine[];
+  /** Aún no se puede calificar (por ejemplo, el incidente no se ha respondido). No es un 0 definitivo. */
+  pending?: boolean;
 }
 
 export interface ScoreReport {
@@ -395,7 +405,7 @@ export interface ScoreReport {
   max: number;
   operational: number; // 0..100
   probative: number; // 0..100
-  category: 'fragil' | 'funcional' | 'controlada' | 'gobernada';
+  category: 'fragil' | 'documentada' | 'funcional' | 'controlada' | 'gobernada';
   diagnosis: string;
   coverage: Array<{ req: ReqId; label: string; value: number; weight: number }>;
   risks: Array<{ id: string; text: string; controlled: boolean; how: string }>;

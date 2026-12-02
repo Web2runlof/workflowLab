@@ -152,7 +152,7 @@
     },
     {
       "id": "r3",
-      "text": "Pagar sin orden de compra o sin recepción",
+      "text": "Pagar sin orden de compra aprobada",
       "control": {
         "type": "check",
         "id": "po_exists"
@@ -179,6 +179,14 @@
       "control": {
         "type": "req",
         "id": "original"
+      }
+    },
+    {
+      "id": "r7",
+      "text": "Pagar sin recepción de la mercancía o del servicio",
+      "control": {
+        "type": "check",
+        "id": "receipt_ok"
       }
     }
   ],
@@ -823,8 +831,8 @@
     },
     {
       "id": "TC-06",
-      "label": "Factura sin orden de compra",
-      "situation": "Ausencia de orden de compra",
+      "label": "Factura sin recibo a satisfacción",
+      "situation": "Orden de compra aprobada, sin recepción registrada",
       "channel": "Proveedor tecnológico · XML",
       "format": "structured",
       "summary": [
@@ -842,7 +850,11 @@
         },
         {
           "label": "Orden de compra",
-          "value": "No referenciada"
+          "value": "OC-2026-1231 · $3.200.000 · aprobada"
+        },
+        {
+          "label": "Recepción",
+          "value": "Sin entrada de almacén ni recibo a satisfacción"
         }
       ],
       "documents": [
@@ -860,8 +872,8 @@
         }
       ],
       "checks": {
-        "po_exists": false,
-        "amount_match": false,
+        "po_exists": true,
+        "amount_match": true,
         "receipt_ok": false,
         "required_fields": true,
         "duplicate": true
@@ -874,8 +886,8 @@
         "detail": "return",
         "human": false,
         "exception": true,
-        "critical": "Se pagó un servicio sin orden de compra ni recepción.",
-        "rationale": "No hay orden de compra ni recepción asociadas: se devuelve al proveedor."
+        "critical": "Se pagó un servicio sin recibo a satisfacción.",
+        "rationale": "La orden de compra está aprobada y el valor coincide, pero no hay entrada de almacén ni recibo a satisfacción: se devuelve al proveedor hasta que se registre la recepción (R-04)."
       }
     }
   ],
@@ -1043,9 +1055,18 @@
         }
       },
       {
+        "id": "a25",
+        "kind": "validate",
+        "x": 2860,
+        "y": 300,
+        "config": {
+          "check": "receipt_ok"
+        }
+      },
+      {
         "id": "a12",
         "kind": "condition",
-        "x": 2860,
+        "x": 3120,
         "y": 300,
         "config": {
           "cond": "high_amount"
@@ -1054,7 +1075,7 @@
       {
         "id": "a13",
         "kind": "approve",
-        "x": 3120,
+        "x": 3380,
         "y": 200,
         "config": {
           "role": "treasury_head"
@@ -1063,7 +1084,7 @@
       {
         "id": "a14",
         "kind": "approve",
-        "x": 3120,
+        "x": 3380,
         "y": 400,
         "config": {
           "role": "system"
@@ -1072,7 +1093,7 @@
       {
         "id": "a15",
         "kind": "erp",
-        "x": 3380,
+        "x": 3640,
         "y": 300,
         "config": {
           "op": "erp_pay"
@@ -1099,7 +1120,7 @@
       {
         "id": "a18",
         "kind": "notify",
-        "x": 2860,
+        "x": 3120,
         "y": 640,
         "config": {
           "op": "notify_supplier",
@@ -1109,7 +1130,7 @@
       {
         "id": "a19",
         "kind": "ev_metadata",
-        "x": 3640,
+        "x": 3900,
         "y": 460,
         "config": {
           "elements": [
@@ -1126,7 +1147,7 @@
       {
         "id": "a20",
         "kind": "ev_decision",
-        "x": 3900,
+        "x": 4160,
         "y": 460,
         "config": {
           "actor": true,
@@ -1137,14 +1158,14 @@
       {
         "id": "a21",
         "kind": "ev_exception",
-        "x": 4160,
+        "x": 4420,
         "y": 460,
         "config": {}
       },
       {
         "id": "a22",
         "kind": "ev_integrity",
-        "x": 4420,
+        "x": 4680,
         "y": 460,
         "config": {
           "algorithm": "SHA-256"
@@ -1153,7 +1174,7 @@
       {
         "id": "a23",
         "kind": "ev_expediente",
-        "x": 4680,
+        "x": 4940,
         "y": 460,
         "config": {
           "expediente": "EXP-PAG"
@@ -1162,7 +1183,7 @@
       {
         "id": "a24",
         "kind": "ev_sgdea",
-        "x": 4940,
+        "x": 5200,
         "y": 460,
         "config": {}
       }
@@ -1267,7 +1288,7 @@
       {
         "id": "b16",
         "source": "a11",
-        "target": "a12",
+        "target": "a25",
         "sourceHandle": "pass"
       },
       {
@@ -1353,6 +1374,18 @@
         "source": "a23",
         "target": "a24",
         "sourceHandle": "out"
+      },
+      {
+        "id": "b40",
+        "source": "a25",
+        "target": "a12",
+        "sourceHandle": "pass"
+      },
+      {
+        "id": "b41",
+        "source": "a25",
+        "target": "a16",
+        "sourceHandle": "fail"
       }
     ]
   },
@@ -1362,8 +1395,13 @@
     "title": "Reclamación sobre la factura FE-2026-00467",
     "targetItem": "TC-04",
     "daysLater": 92,
-    "framingFailure": "La conciliación bancaria de enero muestra dos pagos de $8.450.000 a Suministros Técnicos del Norte por la misma factura, FE-2026-00467. La revisoría fiscal exige explicar cómo ocurrió.",
-    "framingSuccess": "Suministros Técnicos del Norte afirma que una de sus facturas fue «rechazada sin justificación» y amenaza con suspender despachos. La revisoría fiscal pide demostrar qué se decidió y por qué.",
+    "framing": {
+      "critical": "La conciliación bancaria de enero muestra dos pagos de $8.450.000 a Suministros Técnicos del Norte por la misma factura, FE-2026-00467. La revisoría fiscal exige explicar cómo ocurrió.",
+      "wrong": "Suministros Técnicos del Norte reclama que su factura FE-2026-00467, reenviada por correo, le fue devuelta para corregir datos que estaban bien, en vez de anularse por duplicidad. La revisoría fiscal pide demostrar qué se decidió y por qué.",
+      "open": "Suministros Técnicos del Norte reclama que la factura FE-2026-00467 que reenvió por correo quedó sin trámite: no se pagó, no se anuló ni se devolvió, y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella.",
+      "error": "Suministros Técnicos del Norte reclama que una factura que envió por correo «desapareció»: nunca fue pagada ni rechazada y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella.",
+      "success": "Suministros Técnicos del Norte afirma que una de sus facturas fue «rechazada sin justificación» y amenaza con suspender despachos. La revisoría fiscal pide demostrar qué se decidió y por qué."
+    },
     "request": "Reconstruya la operación sobre la factura FE-2026-00467 recibida por correo el 3 de noviembre de 2026: identifique la información utilizada, la regla aplicada y su versión, quién o qué sistema tomó la decisión y cuándo, y establezca si existen evidencias suficientes para justificar el resultado.",
     "requester": "Revisoría fiscal · Solicitud RF-2027-014",
     "ruleChange": {
@@ -1422,8 +1460,7 @@
         "Sistema (aprobación automática)",
         "ERP Andina (sin aprobación explícita)"
       ]
-    },
-    "framingError": "Suministros Técnicos del Norte reclama que una factura que envió por correo «desapareció»: nunca fue pagada ni rechazada y nadie le respondió. La revisoría fiscal pide reconstruir qué pasó con ella."
+    }
   },
   "discussion": [
     "¿Por qué una revisión humana no detectó la factura duplicada? ¿Qué información le faltaba al revisor?",
