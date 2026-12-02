@@ -61,10 +61,10 @@ npm run preview    # sirve dist/ en http://localhost:4173
 
 ## Publicación en GitHub Pages
 
-El flujo `.github/workflows/deploy.yml` prueba, compila y publica `dist/` en cada push a `main`.
+El flujo `.github/workflows/deploy.yml` prueba, compila y publica `dist/` en la rama `gh-pages` en cada push a `main`.
 
-1. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Haga push a `main` (o ejecute el flujo manualmente desde **Actions**).
+1. Haga push a `main` (o ejecute el flujo manualmente desde **Actions**).
+2. Verifique en **Settings → Pages → Build and deployment** que la fuente sea **Deploy from a branch → `gh-pages` / (root)**. GitHub suele activarlo solo al crearse la rama.
 3. La aplicación queda en `https://web2runlof.github.io/workflowLab/`.
 
 La configuración usa `base: './'` y navegación por hash (`#/editor`), así que funciona en cualquier subcarpeta sin reglas de reescritura.
